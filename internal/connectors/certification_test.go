@@ -12,6 +12,7 @@ import (
 	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/cassandra"
+	"rl-probe/internal/connectors/celery"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
@@ -82,6 +83,7 @@ var (
 	_ connectors.Connector = (*cassandra.Connector)(nil)
 	_ connectors.Connector = (*rabbitmq.Connector)(nil)
 	_ connectors.Connector = (*nats.Connector)(nil)
+	_ connectors.Connector = (*celery.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

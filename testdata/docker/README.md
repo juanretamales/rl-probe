@@ -59,6 +59,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.cassandra.yml` | Apache Cassandra 5 (Columnar) | `9042` (CQL) | Sin auth local (`512M` heap) |
 | `docker-compose.rabbitmq.yml` | RabbitMQ 3 Management (Colas) | `5672` (AMQP), `15672` (HTTP) | `rl_test` / `rl_test_pass` |
 | `docker-compose.nats.yml` | NATS JetStream (Mensajería) | `4222` (NATS), `8222` (HTTP) | Sin auth local |
+| `docker-compose.celery.yml` | Celery + Flower (Colas Python) | `5555` (HTTP Flower) | Sin auth local (broker Redis) |
 
 ## Datasets realistas precargados
 

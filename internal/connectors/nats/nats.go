@@ -138,26 +138,29 @@ func (c *Connector) DiscoverMetadata(ctx context.Context) (*connectors.Metadata,
 	}, nil
 }
 
+type streamDetail struct {
+	Name   string `json:"name"`
+	Config struct {
+		Subjects []string `json:"subjects"`
+		Storage  string   `json:"storage"`
+	} `json:"config"`
+	State struct {
+		Messages uint64 `json:"messages"`
+		Bytes    uint64 `json:"bytes"`
+	} `json:"state"`
+}
+
 type jszResp struct {
 	AccountDetails []struct {
-		Name    string `json:"name"`
-		Streams []struct {
-			Name   string `json:"name"`
-			Config struct {
-				Subjects []string `json:"subjects"`
-				Storage  string   `json:"storage"`
-			} `json:"config"`
-			State struct {
-				Messages uint64 `json:"messages"`
-				Bytes    uint64 `json:"bytes"`
-			} `json:"state"`
-		} `json:"streams"`
+		Name         string         `json:"name"`
+		Streams      []streamDetail `json:"streams"`
+		StreamDetail []streamDetail `json:"stream_detail"`
 	} `json:"account_details"`
 }
 
 func (c *Connector) loadStreams(ctx context.Context) (jszResp, error) {
 	var resp jszResp
-	err := c.doGetJSON(ctx, "/jsz?streams=true", &resp)
+	err := c.doGetJSON(ctx, "/jsz?accounts=true&streams=true&config=true", &resp)
 	return resp, err
 }
 
@@ -179,7 +182,8 @@ func (c *Connector) DiscoverStructures(ctx context.Context, effectiveScope map[s
 
 	out := make([]connectors.Structure, 0)
 	for _, acct := range js.AccountDetails {
-		for _, st := range acct.Streams {
+		allStreams := append(acct.Streams, acct.StreamDetail...)
+		for _, st := range allStreams {
 			if st.Name == "" || !filter.AllowsObject(dbName, "streams", st.Name) {
 				continue
 			}
@@ -213,7 +217,8 @@ func (c *Connector) DiscoverFields(ctx context.Context, effectiveScope map[strin
 
 	out := make([]connectors.Field, 0)
 	for _, acct := range js.AccountDetails {
-		for _, st := range acct.Streams {
+		allStreams := append(acct.Streams, acct.StreamDetail...)
+		for _, st := range allStreams {
 			if st.Name == "" || !filter.AllowsObject(dbName, "streams", st.Name) {
 				continue
 			}
@@ -249,7 +254,8 @@ func (c *Connector) DiscoverStatistics(ctx context.Context, effectiveScope map[s
 
 	out := make([]connectors.Statistic, 0)
 	for _, acct := range js.AccountDetails {
-		for _, st := range acct.Streams {
+		allStreams := append(acct.Streams, acct.StreamDetail...)
+		for _, st := range allStreams {
 			if st.Name == "" || !filter.AllowsObject(dbName, "streams", st.Name) {
 				continue
 			}

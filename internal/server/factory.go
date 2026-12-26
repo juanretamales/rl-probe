@@ -11,6 +11,7 @@ import (
 	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/cassandra"
+	"rl-probe/internal/connectors/celery"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
@@ -519,6 +520,23 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Host:     target.Host,
 			Port:     target.Port,
 			Database: target.Database,
+		}), nil
+
+	case "celery", "flower":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return celery.NewConnector(celery.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			User:       target.User,
+			Password:   target.Password,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
 		}), nil
 
 	default:

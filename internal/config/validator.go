@@ -49,6 +49,8 @@ var supportedConnectors = map[string]bool{
 	"cassandra":           true,
 	"rabbitmq":            true,
 	"nats":                true,
+	"celery":              true,
+	"flower":              true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

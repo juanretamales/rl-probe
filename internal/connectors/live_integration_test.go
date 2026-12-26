@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"testing"
@@ -106,11 +107,13 @@ func TestLiveConnector(t *testing.T) {
 			ID: "live-cassandra", Connector: "cassandra", Host: "127.0.0.1", Port: 9042,
 		}
 	case "rabbitmq":
+		seedRabbitMQ(t)
 		targetCfg = config.TargetConfig{
 			ID: "live-rabbitmq", Connector: "rabbitmq", Host: "127.0.0.1", Port: 15672,
 			User: "rl_test", Password: "rl_test_pass",
 		}
 	case "nats":
+		seedNATS(t)
 		targetCfg = config.TargetConfig{
 			ID: "live-nats", Connector: "nats", Host: "127.0.0.1", Port: 8222,
 		}
@@ -209,4 +212,43 @@ func seedNeo4j(t *testing.T) {
 	if resp, err := http.DefaultClient.Do(req); err == nil {
 		resp.Body.Close()
 	}
+}
+
+func seedRabbitMQ(t *testing.T) {
+	t.Helper()
+	exReq, _ := http.NewRequest(http.MethodPut, "http://127.0.0.1:15672/api/exchanges/%2f/domain.events",
+		bytes.NewBufferString(`{"type":"topic","durable":true}`))
+	exReq.Header.Set("Content-Type", "application/json")
+	exReq.SetBasicAuth("rl_test", "rl_test_pass")
+	if resp, err := http.DefaultClient.Do(exReq); err == nil {
+		resp.Body.Close()
+	}
+
+	qReq, _ := http.NewRequest(http.MethodPut, "http://127.0.0.1:15672/api/queues/%2f/orders.created",
+		bytes.NewBufferString(`{"durable":true}`))
+	qReq.Header.Set("Content-Type", "application/json")
+	qReq.SetBasicAuth("rl_test", "rl_test_pass")
+	if resp, err := http.DefaultClient.Do(qReq); err == nil {
+		resp.Body.Close()
+	}
+}
+
+func seedNATS(t *testing.T) {
+	t.Helper()
+	conn, err := net.DialTimeout("tcp", "127.0.0.1:4222", 5*time.Second)
+	if err != nil {
+		t.Fatalf("nats dial seed: %v", err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+	buf := make([]byte, 1024)
+	_, _ = conn.Read(buf) // INFO
+
+	payload := `{"name":"ORDERS","subjects":["orders.>"],"storage":"memory"}`
+	msg := fmt.Sprintf("CONNECT {\"verbose\":false,\"pedantic\":false}\r\nSUB _INBOX.1 1\r\nPUB $JS.API.STREAM.CREATE.ORDERS _INBOX.1 %d\r\n%s\r\n", len(payload), payload)
+	_, _ = conn.Write([]byte(msg))
+	n, _ := conn.Read(buf)
+	t.Logf("seedNATS reply: %q", string(buf[:n]))
+	_, _ = conn.Write([]byte("PUB orders.created 14\r\n{\"id\":\"ord-1\"}\r\n"))
+	time.Sleep(400 * time.Millisecond)
 }
