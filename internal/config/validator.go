@@ -77,8 +77,6 @@ var betaConnectors = map[string]bool{
 	"superset":      true,
 	"opensearch":    true,
 	"elasticsearch": true,
-	"trino":         true,
-	"presto":        true,
 	"cassandra":     true,
 	"celery":        true,
 	"flower":        true,
