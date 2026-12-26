@@ -1,0 +1,7 @@
+services:
+  bigquery:
+    image: ghcr.io/goccy/bigquery-emulator:latest
+    container_name: rl-local-bigquery
+    command: ["--project=local-bq", "--port=9050"]
+    ports:
+      - "127.0.0.1:9050:9050"

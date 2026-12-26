@@ -117,6 +117,11 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-nats", Connector: "nats", Host: "127.0.0.1", Port: 8222,
 		}
+	case "bigquery":
+		seedBigQuery(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-bq", Connector: "bigquery", SpecURL: "http://127.0.0.1:9050/bigquery/v2", ServiceName: "local-bq",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -251,4 +256,29 @@ func seedNATS(t *testing.T) {
 	t.Logf("seedNATS reply: %q", string(buf[:n]))
 	_, _ = conn.Write([]byte("PUB orders.created 14\r\n{\"id\":\"ord-1\"}\r\n"))
 	time.Sleep(400 * time.Millisecond)
+}
+
+func seedBigQuery(t *testing.T) {
+	t.Helper()
+	dsReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:9050/bigquery/v2/projects/local-bq/datasets",
+		bytes.NewBufferString(`{"datasetReference":{"projectId":"local-bq","datasetId":"analytics"}}`))
+	dsReq.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(dsReq); err == nil {
+		resp.Body.Close()
+	}
+
+	tblReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:9050/bigquery/v2/projects/local-bq/datasets/analytics/tables",
+		bytes.NewBufferString(`{
+			"tableReference": {"projectId": "local-bq", "datasetId": "analytics", "tableId": "orders"},
+			"schema": {
+				"fields": [
+					{"name": "order_id", "type": "INT64", "mode": "REQUIRED"},
+					{"name": "total", "type": "FLOAT64", "mode": "NULLABLE"}
+				]
+			}
+		}`))
+	tblReq.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(tblReq); err == nil {
+		resp.Body.Close()
+	}
 }

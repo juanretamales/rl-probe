@@ -130,3 +130,13 @@ La extensibilidad tiene prioridad sobre soluciones específicas para un solo mot
 El Probe nunca debe asumir que RL tiene permisos suficientes.
 
 Siempre aplica su política local.
+
+---
+
+# Pruebas de Conectores (Integración Real)
+
+Siempre que se implemente o modifique un conector y exista una imagen Docker o emulador local disponible:
+
+1. Levantar **un único contenedor a la vez** desde `testdata/docker/docker-compose.<motor>.yml` para no saturar la RAM.
+2. Ejecutar pruebas reales de integración contra el servicio en vivo (`TestLiveConnector` con `RL_LIVE_CONNECTOR=<motor>`).
+3. Apagar y limpiar el contenedor (`docker compose ... down -v`) al finalizar antes de pasar al siguiente motor.
