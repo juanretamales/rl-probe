@@ -9,6 +9,7 @@ import (
 	"rl-probe/internal/config"
 	"rl-probe/internal/connectors"
 	"rl-probe/internal/connectors/clickhouse"
+	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
 	"rl-probe/internal/connectors/mlflow"
@@ -218,6 +219,13 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			User:              target.User,
 			Password:          target.Password,
 			SchemaRegistryURL: target.SpecURL,
+		}), nil
+
+	case "dbt":
+		return dbt.NewConnector(dbt.Config{
+			TargetID:     target.ID,
+			ManifestPath: target.SpecFile,
+			Database:     target.Database,
 		}), nil
 
 	default:

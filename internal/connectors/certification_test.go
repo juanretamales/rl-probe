@@ -10,6 +10,7 @@ import (
 
 	"rl-probe/internal/connectors"
 	"rl-probe/internal/connectors/clickhouse"
+	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
 	"rl-probe/internal/connectors/mlflow"
@@ -42,6 +43,7 @@ var (
 	_ connectors.Connector = (*qdrant.Connector)(nil)
 	_ connectors.Connector = (*s3.Connector)(nil)
 	_ connectors.Connector = (*kafka.Connector)(nil)
+	_ connectors.Connector = (*dbt.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

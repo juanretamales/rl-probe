@@ -22,6 +22,7 @@ var supportedConnectors = map[string]bool{
 	"qdrant":        true,
 	"s3":            true,
 	"kafka":         true,
+	"dbt":           true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.
