@@ -23,6 +23,7 @@ import (
 	"rl-probe/internal/connectors/opensearch"
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
+	"rl-probe/internal/connectors/prefect"
 	"rl-probe/internal/connectors/qdrant"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
@@ -333,6 +334,21 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Database:   target.Database,
 			User:       target.User,
 			Password:   target.Password,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "prefect":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return prefect.NewConnector(prefect.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
 			AuthHeader: target.AuthHeader,
 			Token:      token,
 		}), nil

@@ -24,6 +24,7 @@ import (
 	"rl-probe/internal/connectors/opensearch"
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
+	"rl-probe/internal/connectors/prefect"
 	"rl-probe/internal/connectors/qdrant"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
@@ -58,6 +59,7 @@ var (
 	_ connectors.Connector = (*azureblob.Connector)(nil)
 	_ connectors.Connector = (*airflow.Connector)(nil)
 	_ connectors.Connector = (*metabase.Connector)(nil)
+	_ connectors.Connector = (*prefect.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

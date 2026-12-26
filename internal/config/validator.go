@@ -33,6 +33,7 @@ var supportedConnectors = map[string]bool{
 	"azure_blob":    true,
 	"airflow":       true,
 	"metabase":      true,
+	"prefect":       true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

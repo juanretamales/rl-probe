@@ -57,6 +57,10 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-os", Connector: "opensearch", Host: "127.0.0.1", Port: 9200,
 		}
+	case "prefect":
+		targetCfg = config.TargetConfig{
+			ID: "live-prefect", Connector: "prefect", Host: "127.0.0.1", Port: 4200,
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}

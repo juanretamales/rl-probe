@@ -48,6 +48,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.azurite.yml` | Azurite (Azure Blob Storage) | `10000` (HTTP) | `devstoreaccount1` (key estándar local) |
 | `docker-compose.airflow.yml` | Apache Airflow (Orquestación / DAGs) | `8089` (HTTP) | `airflow` / `airflow` (incluye DAGs de ejemplo) |
 | `docker-compose.metabase.yml` | Metabase (BI / Dashboards) | `3000` (HTTP) | Setup inicial en UI (`Sample Database` incluido) |
+| `docker-compose.prefect.yml` | Prefect 3 (Orquestación / Flows) | `4200` (HTTP) | Sin auth local |
 
 ## Datasets realistas precargados
 
