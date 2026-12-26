@@ -10,9 +10,11 @@ import (
 	"rl-probe/internal/connectors"
 	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/azureblob"
+	"rl-probe/internal/connectors/bigquery"
 	"rl-probe/internal/connectors/cassandra"
 	"rl-probe/internal/connectors/celery"
 	"rl-probe/internal/connectors/clickhouse"
+	"rl-probe/internal/connectors/databricks"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
 	"rl-probe/internal/connectors/ducklake"
@@ -63,6 +65,19 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 		db, err := sql.Open("postgres", connStr)
 		if err != nil {
 			return nil, fmt.Errorf("failed to open postgres connection: %w", err)
+		}
+		return postgresql.NewConnector(db), nil
+
+	case "redshift":
+		sslmode := "require"
+		if target.Host == "localhost" || target.Host == "127.0.0.1" {
+			sslmode = "disable"
+		}
+		connStr := fmt.Sprintf("host=%s port=%d dbname=%s user=%s password=%s sslmode=%s",
+			target.Host, target.Port, target.Database, target.User, target.Password, sslmode)
+		db, err := sql.Open("postgres", connStr)
+		if err != nil {
+			return nil, fmt.Errorf("failed to open redshift connection: %w", err)
 		}
 		return postgresql.NewConnector(db), nil
 
@@ -553,6 +568,40 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Warehouse: target.ServiceName,
 			Role:      target.User,
 			Token:     token,
+		}), nil
+
+	case "bigquery":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		projectID := target.ServiceName
+		if projectID == "" {
+			projectID = target.Database
+		}
+		datasetID := ""
+		if target.ServiceName != "" {
+			datasetID = target.Database
+		}
+		return bigquery.NewConnector(bigquery.Config{
+			TargetID:  target.ID,
+			BaseURL:   target.SpecURL,
+			ProjectID: projectID,
+			DatasetID: datasetID,
+			Token:     token,
+		}), nil
+
+	case "databricks":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return databricks.NewConnector(databricks.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Catalog:  target.Database,
+			Token:    token,
 		}), nil
 
 	default:

@@ -46,14 +46,14 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 				Port:      8000,
 			},
 			{
-				ID:        "target-redshift-unsupported",
-				Connector: "redshift",
+				ID:        "target-tableau-unsupported",
+				Connector: "tableau",
 				Host:      "localhost",
-				Port:      5439,
+				Port:      443,
 			},
 			{
-				ID:        "target-bigquery-unsupported",
-				Connector: "bigquery",
+				ID:        "target-looker-unsupported",
+				Connector: "looker",
 				Host:      "localhost",
 				Port:      443,
 			},
@@ -76,8 +76,8 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 	expectedOmitted := []string{
 		"target-powerbi-unsupported",
 		"target-dynamo-unsupported",
-		"target-redshift-unsupported",
-		"target-bigquery-unsupported",
+		"target-tableau-unsupported",
+		"target-looker-unsupported",
 	}
 
 	for i, expectedID := range expectedOmitted {

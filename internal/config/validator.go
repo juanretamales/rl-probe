@@ -9,6 +9,7 @@ import (
 
 var supportedConnectors = map[string]bool{
 	"postgresql":    true,
+	"redshift":      true,
 	"mysql":         true,
 	"mariadb":       true,
 	"sqlserver":     true,
@@ -52,6 +53,8 @@ var supportedConnectors = map[string]bool{
 	"celery":              true,
 	"flower":              true,
 	"snowflake":           true,
+	"bigquery":            true,
+	"databricks":          true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

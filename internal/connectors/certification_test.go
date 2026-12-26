@@ -11,9 +11,11 @@ import (
 	"rl-probe/internal/connectors"
 	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/azureblob"
+	"rl-probe/internal/connectors/bigquery"
 	"rl-probe/internal/connectors/cassandra"
 	"rl-probe/internal/connectors/celery"
 	"rl-probe/internal/connectors/clickhouse"
+	"rl-probe/internal/connectors/databricks"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
 	"rl-probe/internal/connectors/ducklake"
@@ -86,6 +88,8 @@ var (
 	_ connectors.Connector = (*nats.Connector)(nil)
 	_ connectors.Connector = (*celery.Connector)(nil)
 	_ connectors.Connector = (*snowflake.Connector)(nil)
+	_ connectors.Connector = (*bigquery.Connector)(nil)
+	_ connectors.Connector = (*databricks.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {
