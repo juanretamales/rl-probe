@@ -44,6 +44,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.qdrant.yml` | Qdrant (Vector DB / RAG) | `6333` (HTTP), `6334` (gRPC) | Sin auth local |
 | `docker-compose.opensearch.yml` | OpenSearch (Search / Elasticsearch) | `9200` (HTTP) | Sin auth local (`256MB` heap) |
 | `docker-compose.redis.yml` | Redis / Valkey (Key-Value) | `6379` (TCP) | Sin auth local |
+| `docker-compose.trino.yml` | Trino / Presto (SQL federado / Lakehouse) | `8088` (HTTP) | Sin auth local (incluye catálogos `tpch` y `tpcds` de fábrica) |
 
 ## Datasets realistas precargados
 

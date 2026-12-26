@@ -24,6 +24,7 @@ import (
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlserver"
+	"rl-probe/internal/connectors/trino"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -253,6 +254,17 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Host:     target.Host,
 			Port:     target.Port,
 			Database: target.Database,
+			User:     target.User,
+			Password: target.Password,
+		}), nil
+
+	case "trino", "presto":
+		return trino.NewConnector(trino.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Port:     target.Port,
+			Catalog:  target.Database,
 			User:     target.User,
 			Password: target.Password,
 		}), nil

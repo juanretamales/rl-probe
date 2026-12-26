@@ -27,6 +27,8 @@ var supportedConnectors = map[string]bool{
 	"elasticsearch": true,
 	"redis":         true,
 	"valkey":        true,
+	"trino":         true,
+	"presto":        true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

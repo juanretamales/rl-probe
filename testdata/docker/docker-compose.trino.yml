@@ -1,0 +1,11 @@
+services:
+  trino:
+    image: trinodb/trino:467
+    container_name: rl-local-trino
+    ports:
+      - "127.0.0.1:8088:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/v1/info | grep -q '\"starting\":false'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20

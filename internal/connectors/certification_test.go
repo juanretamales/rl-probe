@@ -25,6 +25,7 @@ import (
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlserver"
+	"rl-probe/internal/connectors/trino"
 	"rl-probe/internal/domain"
 
 	"github.com/DATA-DOG/go-sqlmock"
@@ -48,6 +49,7 @@ var (
 	_ connectors.Connector = (*dbt.Connector)(nil)
 	_ connectors.Connector = (*opensearch.Connector)(nil)
 	_ connectors.Connector = (*redis.Connector)(nil)
+	_ connectors.Connector = (*trino.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {
