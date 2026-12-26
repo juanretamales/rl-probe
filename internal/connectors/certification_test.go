@@ -24,6 +24,7 @@ import (
 	"rl-probe/internal/connectors/mlflow"
 	"rl-probe/internal/connectors/mongodb"
 	"rl-probe/internal/connectors/mysql"
+	"rl-probe/internal/connectors/neo4j"
 	"rl-probe/internal/connectors/ollama"
 	"rl-probe/internal/connectors/openapi"
 	"rl-probe/internal/connectors/opensearch"
@@ -74,6 +75,7 @@ var (
 	_ connectors.Connector = (*grafana.Connector)(nil)
 	_ connectors.Connector = (*prometheus.Connector)(nil)
 	_ connectors.Connector = (*gcs.Connector)(nil)
+	_ connectors.Connector = (*neo4j.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

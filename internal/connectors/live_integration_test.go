@@ -3,6 +3,7 @@ package connectors_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net/http"
 	"os"
 	"testing"
@@ -94,6 +95,12 @@ func TestLiveConnector(t *testing.T) {
 			ID: "live-mariadb", Connector: "mariadb", Host: "127.0.0.1", Port: 3307,
 			Database: "rl_sample", User: "rl_test", Password: "rl_test_pass",
 		}
+	case "neo4j":
+		seedNeo4j(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-neo4j", Connector: "neo4j", Host: "127.0.0.1", Port: 7474,
+			User: "neo4j", Password: "LocalTestPass123!",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -175,6 +182,18 @@ func seedGCS(t *testing.T) {
 		bytes.NewBufferString("id,amount\n1,99.50\n"))
 	oReq.Header.Set("Content-Type", "text/csv")
 	if resp, err := http.DefaultClient.Do(oReq); err == nil {
+		resp.Body.Close()
+	}
+}
+
+func seedNeo4j(t *testing.T) {
+	t.Helper()
+	stmt := `MERGE (c:Customer {email: 'ana@example.org', tier: 'gold'}) MERGE (o:Order {id: 'ORD-1001', total: 179.40}) MERGE (c)-[:PLACED]->(o)`
+	body := fmt.Sprintf(`{"statements":[{"statement":%q}]}`, stmt)
+	req, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:7474/db/neo4j/tx/commit", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.SetBasicAuth("neo4j", "LocalTestPass123!")
+	if resp, err := http.DefaultClient.Do(req); err == nil {
 		resp.Body.Close()
 	}
 }

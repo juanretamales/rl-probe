@@ -44,6 +44,7 @@ var supportedConnectors = map[string]bool{
 	"exporter":            true,
 	"prometheus_exporter": true,
 	"gcs":                 true,
+	"neo4j":               true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

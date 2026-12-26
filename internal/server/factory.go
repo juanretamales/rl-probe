@@ -23,6 +23,7 @@ import (
 	"rl-probe/internal/connectors/mlflow"
 	"rl-probe/internal/connectors/mongodb"
 	"rl-probe/internal/connectors/mysql"
+	"rl-probe/internal/connectors/neo4j"
 	"rl-probe/internal/connectors/ollama"
 	"rl-probe/internal/connectors/openapi"
 	"rl-probe/internal/connectors/opensearch"
@@ -474,6 +475,17 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Bucket:     target.Database,
 			AuthHeader: target.AuthHeader,
 			Token:      token,
+		}), nil
+
+	case "neo4j":
+		return neo4j.NewConnector(neo4j.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Port:     target.Port,
+			Database: target.Database,
+			User:     target.User,
+			Password: target.Password,
 		}), nil
 
 	default:

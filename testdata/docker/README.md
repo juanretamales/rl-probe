@@ -55,6 +55,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.grafana.yml` | Grafana (Observabilidad / Dashboards) | `3001` (HTTP) | `admin` / `admin` |
 | `docker-compose.prometheus.yml` | Prometheus + Node Exporter | `9090` (Prom), `9100` (Exporter) | Sin auth local |
 | `docker-compose.gcs.yml` | Fake GCS Server (Google Cloud Storage) | `4443` (HTTP) | Sin auth local |
+| `docker-compose.neo4j.yml` | Neo4j 5 Community (Grafos) | `7474` (HTTP) | `neo4j` / `LocalTestPass123!` |
 
 ## Datasets realistas precargados
 
