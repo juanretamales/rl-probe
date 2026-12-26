@@ -24,6 +24,7 @@ import (
 	"rl-probe/internal/connectors/qdrant"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
+	"rl-probe/internal/connectors/sqlite"
 	"rl-probe/internal/connectors/sqlserver"
 	"rl-probe/internal/connectors/trino"
 	"rl-probe/internal/domain"
@@ -50,6 +51,7 @@ var (
 	_ connectors.Connector = (*opensearch.Connector)(nil)
 	_ connectors.Connector = (*redis.Connector)(nil)
 	_ connectors.Connector = (*trino.Connector)(nil)
+	_ connectors.Connector = (*sqlite.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

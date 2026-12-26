@@ -29,6 +29,7 @@ var supportedConnectors = map[string]bool{
 	"valkey":        true,
 	"trino":         true,
 	"presto":        true,
+	"sqlite":        true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

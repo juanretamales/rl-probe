@@ -23,6 +23,7 @@ import (
 	"rl-probe/internal/connectors/qdrant"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
+	"rl-probe/internal/connectors/sqlite"
 	"rl-probe/internal/connectors/sqlserver"
 	"rl-probe/internal/connectors/trino"
 
@@ -268,6 +269,21 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			User:     target.User,
 			Password: target.Password,
 		}), nil
+
+	case "sqlite":
+		dbPath := target.SpecFile
+		if dbPath == "" {
+			dbPath = target.Database
+		}
+		if dbPath == "" {
+			return nil, fmt.Errorf("sqlite requires spec_file or database path")
+		}
+		dsn := fmt.Sprintf("file:%s?mode=ro&_pragma=query_only(1)", dbPath)
+		db, err := sql.Open("sqlite", dsn)
+		if err != nil {
+			return nil, fmt.Errorf("failed to open sqlite file: %w", err)
+		}
+		return sqlite.NewConnector(db, target.ID, dbPath), nil
 
 	default:
 		return nil, fmt.Errorf("unsupported connector type: %s", target.Connector)
