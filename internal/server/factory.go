@@ -60,7 +60,7 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 		}
 		return postgresql.NewConnector(db), nil
 
-	case "mysql":
+	case "mysql", "mariadb":
 		connStr := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?parseTime=true", 
 			target.User, target.Password, target.Host, target.Port, target.Database)
 		db, err := sql.Open("mysql", connStr)

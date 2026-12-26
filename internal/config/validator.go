@@ -10,6 +10,7 @@ import (
 var supportedConnectors = map[string]bool{
 	"postgresql":    true,
 	"mysql":         true,
+	"mariadb":       true,
 	"sqlserver":     true,
 	"oracle":        true,
 	"mongodb":       true,

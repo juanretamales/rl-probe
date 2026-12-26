@@ -31,6 +31,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | :--- | :--- | :--- | :--- |
 | `docker-compose.postgres.yml` | PostgreSQL 16 | `5432` | `rl_test` / `rl_test_pass` (DB: `rl_sample`) |
 | `docker-compose.mysql.yml` | MySQL 8.0 | `3306` | `rl_test` / `rl_test_pass` (DB: `rl_sample`) |
+| `docker-compose.mariadb.yml` | MariaDB 11 (Sakila) | `3307` | `rl_test` / `rl_test_pass` (DB: `rl_sample`) |
 | `docker-compose.sqlserver.yml` | SQL Server 2022 | `1433` | `sa` / `LocalTestPass123!` |
 | `docker-compose.oracle.yml` | Oracle Free 23 (`slim-faststart`) | `1521` | `system` / `LocalTestPass123!` (PDB: `FREEPDB1`) |
 | `docker-compose.mongodb.yml` | MongoDB 7 | `27017` | `rl_test` / `rl_test_pass` (authSource: `admin`) |

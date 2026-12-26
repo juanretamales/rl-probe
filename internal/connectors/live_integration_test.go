@@ -89,6 +89,11 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-gcs", Connector: "gcs", Host: "127.0.0.1", Port: 4443,
 		}
+	case "mariadb":
+		targetCfg = config.TargetConfig{
+			ID: "live-mariadb", Connector: "mariadb", Host: "127.0.0.1", Port: 3307,
+			Database: "rl_sample", User: "rl_test", Password: "rl_test_pass",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
