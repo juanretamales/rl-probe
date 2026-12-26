@@ -46,10 +46,10 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 				Port:      8000,
 			},
 			{
-				ID:        "target-cassandra-unsupported",
-				Connector: "cassandra",
+				ID:        "target-redshift-unsupported",
+				Connector: "redshift",
 				Host:      "localhost",
-				Port:      9042,
+				Port:      5439,
 			},
 			{
 				ID:        "target-bigquery-unsupported",
@@ -76,7 +76,7 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 	expectedOmitted := []string{
 		"target-snowflake-unsupported",
 		"target-dynamo-unsupported",
-		"target-cassandra-unsupported",
+		"target-redshift-unsupported",
 		"target-bigquery-unsupported",
 	}
 

@@ -56,6 +56,9 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.prometheus.yml` | Prometheus + Node Exporter | `9090` (Prom), `9100` (Exporter) | Sin auth local |
 | `docker-compose.gcs.yml` | Fake GCS Server (Google Cloud Storage) | `4443` (HTTP) | Sin auth local |
 | `docker-compose.neo4j.yml` | Neo4j 5 Community (Grafos) | `7474` (HTTP) | `neo4j` / `LocalTestPass123!` |
+| `docker-compose.cassandra.yml` | Apache Cassandra 5 (Columnar) | `9042` (CQL) | Sin auth local (`512M` heap) |
+| `docker-compose.rabbitmq.yml` | RabbitMQ 3 Management (Colas) | `5672` (AMQP), `15672` (HTTP) | `rl_test` / `rl_test_pass` |
+| `docker-compose.nats.yml` | NATS JetStream (Mensajería) | `4222` (NATS), `8222` (HTTP) | Sin auth local |
 
 ## Datasets realistas precargados
 

@@ -101,6 +101,19 @@ func TestLiveConnector(t *testing.T) {
 			ID: "live-neo4j", Connector: "neo4j", Host: "127.0.0.1", Port: 7474,
 			User: "neo4j", Password: "LocalTestPass123!",
 		}
+	case "cassandra":
+		targetCfg = config.TargetConfig{
+			ID: "live-cassandra", Connector: "cassandra", Host: "127.0.0.1", Port: 9042,
+		}
+	case "rabbitmq":
+		targetCfg = config.TargetConfig{
+			ID: "live-rabbitmq", Connector: "rabbitmq", Host: "127.0.0.1", Port: 15672,
+			User: "rl_test", Password: "rl_test_pass",
+		}
+	case "nats":
+		targetCfg = config.TargetConfig{
+			ID: "live-nats", Connector: "nats", Host: "127.0.0.1", Port: 8222,
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}

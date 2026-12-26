@@ -28,6 +28,7 @@ var supportedConnectors = map[string]bool{
 	"elasticsearch": true,
 	"redis":         true,
 	"valkey":        true,
+	"garnet":        true,
 	"trino":         true,
 	"presto":        true,
 	"sqlite":        true,
@@ -45,6 +46,9 @@ var supportedConnectors = map[string]bool{
 	"prometheus_exporter": true,
 	"gcs":                 true,
 	"neo4j":               true,
+	"cassandra":           true,
+	"rabbitmq":            true,
+	"nats":                true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

@@ -10,6 +10,7 @@ import (
 	"rl-probe/internal/connectors"
 	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/azureblob"
+	"rl-probe/internal/connectors/cassandra"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
@@ -23,6 +24,7 @@ import (
 	"rl-probe/internal/connectors/mlflow"
 	"rl-probe/internal/connectors/mongodb"
 	"rl-probe/internal/connectors/mysql"
+	"rl-probe/internal/connectors/nats"
 	"rl-probe/internal/connectors/neo4j"
 	"rl-probe/internal/connectors/ollama"
 	"rl-probe/internal/connectors/openapi"
@@ -32,6 +34,7 @@ import (
 	"rl-probe/internal/connectors/prefect"
 	"rl-probe/internal/connectors/prometheus"
 	"rl-probe/internal/connectors/qdrant"
+	"rl-probe/internal/connectors/rabbitmq"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlite"
@@ -261,7 +264,7 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Token:      token,
 		}), nil
 
-	case "redis", "valkey":
+	case "redis", "valkey", "garnet":
 		return redis.NewConnector(redis.Config{
 			TargetID: target.ID,
 			Host:     target.Host,
@@ -486,6 +489,36 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Database: target.Database,
 			User:     target.User,
 			Password: target.Password,
+		}), nil
+
+	case "cassandra":
+		return cassandra.NewConnector(cassandra.Config{
+			TargetID: target.ID,
+			Host:     target.Host,
+			Port:     target.Port,
+			Keyspace: target.Database,
+			User:     target.User,
+			Password: target.Password,
+		}), nil
+
+	case "rabbitmq":
+		return rabbitmq.NewConnector(rabbitmq.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Port:     target.Port,
+			VHost:    target.Database,
+			User:     target.User,
+			Password: target.Password,
+		}), nil
+
+	case "nats":
+		return nats.NewConnector(nats.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Port:     target.Port,
+			Database: target.Database,
 		}), nil
 
 	default:

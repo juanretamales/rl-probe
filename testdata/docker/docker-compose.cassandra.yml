@@ -1,0 +1,15 @@
+services:
+  cassandra:
+    image: cassandra:5
+    container_name: rl-local-cassandra
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+      CASSANDRA_CLUSTER_NAME: rl_local_cluster
+    ports:
+      - "127.0.0.1:9042:9042"
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe keyspaces' >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20

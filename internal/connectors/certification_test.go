@@ -11,6 +11,7 @@ import (
 	"rl-probe/internal/connectors"
 	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/azureblob"
+	"rl-probe/internal/connectors/cassandra"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
@@ -24,6 +25,7 @@ import (
 	"rl-probe/internal/connectors/mlflow"
 	"rl-probe/internal/connectors/mongodb"
 	"rl-probe/internal/connectors/mysql"
+	"rl-probe/internal/connectors/nats"
 	"rl-probe/internal/connectors/neo4j"
 	"rl-probe/internal/connectors/ollama"
 	"rl-probe/internal/connectors/openapi"
@@ -33,6 +35,7 @@ import (
 	"rl-probe/internal/connectors/prefect"
 	"rl-probe/internal/connectors/prometheus"
 	"rl-probe/internal/connectors/qdrant"
+	"rl-probe/internal/connectors/rabbitmq"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlite"
@@ -76,6 +79,9 @@ var (
 	_ connectors.Connector = (*prometheus.Connector)(nil)
 	_ connectors.Connector = (*gcs.Connector)(nil)
 	_ connectors.Connector = (*neo4j.Connector)(nil)
+	_ connectors.Connector = (*cassandra.Connector)(nil)
+	_ connectors.Connector = (*rabbitmq.Connector)(nil)
+	_ connectors.Connector = (*nats.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {
