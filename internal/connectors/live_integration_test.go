@@ -3,6 +3,7 @@ package connectors_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
@@ -62,6 +63,7 @@ func TestLiveConnector(t *testing.T) {
 			ID: "live-os", Connector: "opensearch", Host: "127.0.0.1", Port: 9200,
 		}
 	case "prefect":
+		seedPrefect(t)
 		targetCfg = config.TargetConfig{
 			ID: "live-prefect", Connector: "prefect", Host: "127.0.0.1", Port: 4200,
 		}
@@ -279,6 +281,41 @@ func seedGrafana(t *testing.T) {
 	dashReq.SetBasicAuth("admin", "admin")
 	if resp, err := http.DefaultClient.Do(dashReq); err == nil {
 		resp.Body.Close()
+	}
+}
+
+func seedPrefect(t *testing.T) {
+	t.Helper()
+	flReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:4200/api/flows/",
+		bytes.NewBufferString(`{"name":"sync-catalog","tags":["prod"]}`))
+	flReq.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(flReq)
+	if err != nil {
+		t.Fatalf("prefect seed flow: %v", err)
+	}
+	defer resp.Body.Close()
+
+	var flowID string
+	var fl map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&fl); err == nil {
+		flowID, _ = fl["id"].(string)
+	}
+	if flowID != "" {
+		depBody := fmt.Sprintf(`{
+			"name": "nightly-sync",
+			"flow_id": %q,
+			"description": "Nightly catalog sync",
+			"parameter_openapi_schema": {
+				"type": "object",
+				"required": ["env"],
+				"properties": {"env": {"type": "string"}}
+			}
+		}`, flowID)
+		depReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:4200/api/deployments/", bytes.NewBufferString(depBody))
+		depReq.Header.Set("Content-Type", "application/json")
+		if dResp, err := http.DefaultClient.Do(depReq); err == nil {
+			dResp.Body.Close()
+		}
 	}
 }
 
