@@ -1,0 +1,169 @@
+package server
+
+import (
+	"database/sql"
+	"fmt"
+	"net/url"
+	"os"
+
+	"rl-probe/internal/config"
+	"rl-probe/internal/connectors"
+	"rl-probe/internal/connectors/mcp"
+	"rl-probe/internal/connectors/mlflow"
+	"rl-probe/internal/connectors/mongodb"
+	"rl-probe/internal/connectors/mysql"
+	"rl-probe/internal/connectors/ollama"
+	"rl-probe/internal/connectors/openapi"
+	"rl-probe/internal/connectors/oracle"
+	"rl-probe/internal/connectors/postgresql"
+	"rl-probe/internal/connectors/sqlserver"
+
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+// ConnectorFactory is responsible for instantiating the right connector based on the target configuration
+type ConnectorFactory struct{}
+
+func NewConnectorFactory() *ConnectorFactory {
+	return &ConnectorFactory{}
+}
+
+func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connector, error) {
+	switch target.Connector {
+	case "postgresql":
+		connStr := fmt.Sprintf("host=%s port=%d dbname=%s user=%s password=%s sslmode=disable", 
+			target.Host, target.Port, target.Database, target.User, target.Password)
+		db, err := sql.Open("postgres", connStr)
+		if err != nil {
+			return nil, fmt.Errorf("failed to open postgres connection: %w", err)
+		}
+		return postgresql.NewConnector(db), nil
+
+	case "mysql":
+		connStr := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?parseTime=true", 
+			target.User, target.Password, target.Host, target.Port, target.Database)
+		db, err := sql.Open("mysql", connStr)
+		if err != nil {
+			return nil, fmt.Errorf("failed to open mysql connection: %w", err)
+		}
+		return mysql.NewConnector(db), nil
+
+	case "sqlserver":
+		q := url.Values{}
+		if target.Database != "" {
+			q.Add("database", target.Database)
+		}
+		q.Add("encrypt", "true")
+		q.Add("trustServerCertificate", "true")
+
+		u := &url.URL{
+			Scheme:   "sqlserver",
+			User:     url.UserPassword(target.User, target.Password),
+			Host:     fmt.Sprintf("%s:%d", target.Host, target.Port),
+			RawQuery: q.Encode(),
+		}
+		db, err := sql.Open("sqlserver", u.String())
+		if err != nil {
+			return nil, fmt.Errorf("failed to open sqlserver connection: %w", err)
+		}
+		return sqlserver.NewConnector(db), nil
+
+	case "oracle":
+		serviceName := target.ServiceName
+		if serviceName == "" {
+			serviceName = target.Database
+		}
+		u := &url.URL{
+			Scheme: "oracle",
+			User:   url.UserPassword(target.User, target.Password),
+			Host:   fmt.Sprintf("%s:%d", target.Host, target.Port),
+			Path:   serviceName,
+		}
+		db, err := sql.Open("oracle", u.String())
+		if err != nil {
+			return nil, fmt.Errorf("failed to open oracle connection: %w", err)
+		}
+		return oracle.NewConnector(db), nil
+
+	case "mongodb":
+		var uri string
+		if target.User != "" {
+			uri = fmt.Sprintf("mongodb://%s:%s@%s:%d/?authSource=admin",
+				url.QueryEscape(target.User), url.QueryEscape(target.Password), target.Host, target.Port)
+		} else {
+			uri = fmt.Sprintf("mongodb://%s:%d", target.Host, target.Port)
+		}
+
+		client, err := mongo.Connect(options.Client().ApplyURI(uri))
+		if err != nil {
+			return nil, fmt.Errorf("failed to connect to mongodb: %w", err)
+		}
+		return mongodb.NewDefaultConnector(client, target.Database), nil
+
+	case "openapi":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return openapi.NewConnector(openapi.Config{
+			TargetID:   target.ID,
+			SpecURL:    target.SpecURL,
+			SpecFile:   target.SpecFile,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "ollama", "openai_compat":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return ollama.NewConnector(ollama.Config{
+			TargetID:   target.ID,
+			Mode:       target.Connector,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "mlflow":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return mlflow.NewConnector(mlflow.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "mcp":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return mcp.NewConnector(mcp.Config{
+			TargetID:   target.ID,
+			Endpoint:   target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	default:
+		return nil, fmt.Errorf("unsupported connector type: %s", target.Connector)
+	}
+}

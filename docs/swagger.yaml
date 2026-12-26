@@ -1,0 +1,358 @@
+basePath: /v1
+definitions:
+  api.HealthResponse:
+    properties:
+      status:
+        type: string
+    type: object
+  api.MetricsResponse:
+    properties:
+      date:
+        type: string
+      samples:
+        items:
+          $ref: '#/definitions/observability.MetricRecord'
+        type: array
+      target_id:
+        type: string
+      total_samples:
+        type: integer
+      uptime_percentage:
+        type: number
+    type: object
+  api.QueryResponse:
+    properties:
+      denied_capabilities:
+        items:
+          $ref: '#/definitions/domain.CapabilityDenial'
+        type: array
+      partial:
+        type: boolean
+      results:
+        additionalProperties: {}
+        type: object
+      returned_capabilities:
+        items:
+          type: string
+        type: array
+      target:
+        type: string
+    type: object
+  domain.AuditLogResponse:
+    properties:
+      date:
+        type: string
+      metrics:
+        $ref: '#/definitions/domain.AuditMetrics'
+      records:
+        items:
+          $ref: '#/definitions/domain.AuditRecordDTO'
+        type: array
+    type: object
+  domain.AuditMetrics:
+    properties:
+      events_by_endpoint:
+        additionalProperties:
+          type: integer
+        type: object
+      events_by_source_ip:
+        additionalProperties:
+          type: integer
+        type: object
+      total_events:
+        type: integer
+    type: object
+  domain.AuditRecordDTO:
+    properties:
+      endpoint:
+        type: string
+      event_id:
+        type: string
+      key_id:
+        type: string
+      parameters:
+        additionalProperties: {}
+        type: object
+      signature:
+        type: string
+      source_ip:
+        type: string
+      timestamp:
+        type: string
+    type: object
+  domain.CapabilityDenial:
+    properties:
+      capability:
+        type: string
+      reason:
+        type: string
+    type: object
+  domain.ErrorCode:
+    enum:
+    - CONFIGURATION_ERROR
+    - AUTHENTICATION_FAILED
+    - SOURCE_NOT_ALLOWED
+    - TARGET_NOT_FOUND
+    - TARGET_DISABLED
+    - CAPABILITY_DENIED
+    - SCOPE_DENIED
+    - CONNECTIVITY_ERROR
+    - CREDENTIAL_ERROR
+    - QUERY_ERROR
+    - PARTIAL_RESULT
+    - AUDIT_WRITE_ERROR
+    - INTERNAL_ERROR
+    type: string
+    x-enum-varnames:
+    - ErrConfigurationError
+    - ErrAuthenticationFailed
+    - ErrSourceNotAllowed
+    - ErrTargetNotFound
+    - ErrTargetDisabled
+    - ErrCapabilityDenied
+    - ErrScopeDenied
+    - ErrConnectivityError
+    - ErrCredentialError
+    - ErrQueryError
+    - ErrPartialResult
+    - ErrAuditWriteError
+    - ErrInternalError
+  domain.ProbeError:
+    properties:
+      code:
+        $ref: '#/definitions/domain.ErrorCode'
+      err: {}
+      message:
+        type: string
+    type: object
+  domain.QueryRequest:
+    properties:
+      resources:
+        items:
+          type: string
+        type: array
+      scope:
+        additionalProperties: {}
+        type: object
+      target:
+        type: string
+    type: object
+  domain.UsersResponse:
+    properties:
+      denied_capabilities:
+        items:
+          $ref: '#/definitions/domain.CapabilityDenial'
+        type: array
+      partial:
+        type: boolean
+      returned_capabilities:
+        items:
+          type: string
+        type: array
+      target:
+        type: string
+      users: {}
+    type: object
+  observability.MetricRecord:
+    properties:
+      error:
+        type: string
+      is_up:
+        type: boolean
+      latency_ms:
+        type: number
+      target_id:
+        type: string
+      timestamp:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Servicio de lectura para exponer metadatos de múltiples tecnologías
+    hacia RL Catalog.
+  title: RL Probe API
+  version: "1.0"
+paths:
+  /health/live:
+    get:
+      description: Check if the API is running
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.HealthResponse'
+      summary: Liveness Check
+      tags:
+      - health
+  /health/ready:
+    get:
+      description: Check if the service is ready to accept requests
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.HealthResponse'
+      summary: Readiness Check
+      tags:
+      - health
+  /query:
+    post:
+      consumes:
+      - application/json
+      description: Evaluates capabilities and policies, then executes queries to return
+        metadata or structures.
+      parameters:
+      - description: Query Request
+        in: body
+        name: query
+        required: true
+        schema:
+          $ref: '#/definitions/domain.QueryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.QueryResponse'
+      security:
+      - BearerAuth: []
+      summary: Execute Query
+      tags:
+      - query
+  /settings:
+    get:
+      description: Returns the safe configuration loaded in the probe, with all secrets
+        redacted.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get settings
+      tags:
+      - settings
+  /targets:
+    get:
+      description: Returns a list of visible targets based on the current configuration
+        and policy.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List Targets
+      tags:
+      - targets
+  /users:
+    post:
+      consumes:
+      - application/json
+      description: Evaluates capabilities and policies, then queries database users
+        and permissions.
+      parameters:
+      - description: Query Request
+        in: body
+        name: query
+        required: true
+        schema:
+          $ref: '#/definitions/domain.QueryRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.UsersResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Database Users
+      tags:
+      - users
+  /v1/logs:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve daily audit logs and basic metrics. If date is not provided,
+        uses today's date.
+      parameters:
+      - description: Date in YYYYMMDD format (e.g., 20260725)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.AuditLogResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.ProbeError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/domain.ProbeError'
+      security:
+      - BearerAuth: []
+      summary: Get audit logs
+      tags:
+      - Audit
+  /v1/targets/{target_id}/metrics:
+    get:
+      consumes:
+      - application/json
+      description: Retrieve metrics (like uptime and latency) for a specific target.
+        Date is optional (YYYYMMDD).
+      parameters:
+      - description: Target ID
+        in: path
+        name: target_id
+        required: true
+        type: string
+      - description: Date in YYYYMMDD format (e.g., 20260725)
+        in: query
+        name: date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.MetricsResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/domain.ProbeError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/domain.ProbeError'
+      security:
+      - BearerAuth: []
+      summary: Get target metrics
+      tags:
+      - Metrics
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

@@ -1,0 +1,39 @@
+# Binaries and executables
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Ignore everything inside the bin directory...
+/bin/*
+# ...except for the .gitkeep file so the folder exists in git
+!/bin/.gitkeep
+
+# Config file in root
+/config.yaml
+.env
+
+# Security Keys
+*.key
+*.pub
+*.pem
+
+# IDEs and OS files
+.idea/
+.vscode/
+.DS_Store
+
+
+# others files
+*.log
+*.sig
+
+rl_key
+
+PROBE_CONTRACT.local.md
+
+# Local lab DB docs with credentials
+docs/dbs/
