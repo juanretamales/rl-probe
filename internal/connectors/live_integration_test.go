@@ -1,7 +1,9 @@
 package connectors_test
 
 import (
+	"bytes"
 	"context"
+	"net/http"
 	"os"
 	"testing"
 	"time"
@@ -61,6 +63,11 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-prefect", Connector: "prefect", Host: "127.0.0.1", Port: 4200,
 		}
+	case "iceberg_rest":
+		seedIceberg(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-iceberg", Connector: "iceberg_rest", Host: "127.0.0.1", Port: 8181, Database: "iceberg_local",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -102,4 +109,30 @@ func TestLiveConnector(t *testing.T) {
 	}
 	t.Logf("[%s] PASS: meta=%+v, structures=%d, fields=%d, stats=%d",
 		targetType, meta, len(structs), len(fields), len(stats))
+}
+
+func seedIceberg(t *testing.T) {
+	t.Helper()
+	nsReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:8181/v1/namespaces",
+		bytes.NewBufferString(`{"namespace":["lakehouse"]}`))
+	nsReq.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(nsReq); err == nil {
+		resp.Body.Close()
+	}
+
+	tblReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:8181/v1/namespaces/lakehouse/tables",
+		bytes.NewBufferString(`{
+			"name": "orders",
+			"schema": {
+				"type": "struct",
+				"fields": [
+					{"id": 1, "name": "order_id", "required": true, "type": "long"},
+					{"id": 2, "name": "amount", "required": false, "type": "double"}
+				]
+			}
+		}`))
+	tblReq.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(tblReq); err == nil {
+		resp.Body.Close()
+	}
 }

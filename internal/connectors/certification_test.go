@@ -13,6 +13,9 @@ import (
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
+	"rl-probe/internal/connectors/duckdb"
+	"rl-probe/internal/connectors/ducklake"
+	"rl-probe/internal/connectors/iceberg"
 	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
 	"rl-probe/internal/connectors/metabase"
@@ -60,6 +63,9 @@ var (
 	_ connectors.Connector = (*airflow.Connector)(nil)
 	_ connectors.Connector = (*metabase.Connector)(nil)
 	_ connectors.Connector = (*prefect.Connector)(nil)
+	_ connectors.Connector = (*iceberg.Connector)(nil)
+	_ connectors.Connector = (*ducklake.Connector)(nil)
+	_ connectors.Connector = (*duckdb.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

@@ -34,6 +34,9 @@ var supportedConnectors = map[string]bool{
 	"airflow":       true,
 	"metabase":      true,
 	"prefect":       true,
+	"iceberg_rest":  true,
+	"ducklake":      true,
+	"duckdb":        true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

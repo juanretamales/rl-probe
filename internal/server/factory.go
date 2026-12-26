@@ -12,6 +12,9 @@ import (
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
+	"rl-probe/internal/connectors/duckdb"
+	"rl-probe/internal/connectors/ducklake"
+	"rl-probe/internal/connectors/iceberg"
 	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
 	"rl-probe/internal/connectors/metabase"
@@ -351,6 +354,54 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Database:   target.Database,
 			AuthHeader: target.AuthHeader,
 			Token:      token,
+		}), nil
+
+	case "iceberg_rest":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return iceberg.NewConnector(iceberg.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			Prefix:     target.ServiceName,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "ducklake":
+		if target.SpecFile != "" {
+			dsn := fmt.Sprintf("file:%s?mode=ro&_pragma=query_only(1)", target.SpecFile)
+			db, err := sql.Open("sqlite", dsn)
+			if err != nil {
+				return nil, fmt.Errorf("failed to open ducklake sqlite catalog: %w", err)
+			}
+			dbName := target.Database
+			if dbName == "" {
+				dbName = target.ID
+			}
+			return ducklake.NewConnector(db, dbName), nil
+		}
+		connStr := fmt.Sprintf("host=%s port=%d dbname=%s user=%s password=%s sslmode=disable",
+			target.Host, target.Port, target.Database, target.User, target.Password)
+		db, err := sql.Open("postgres", connStr)
+		if err != nil {
+			return nil, fmt.Errorf("failed to open ducklake postgres catalog: %w", err)
+		}
+		return ducklake.NewConnector(db, target.Database), nil
+
+	case "duckdb":
+		filePath := target.SpecFile
+		if filePath == "" {
+			filePath = target.Database
+		}
+		return duckdb.NewConnector(duckdb.Config{
+			TargetID: target.ID,
+			FilePath: filePath,
+			Database: target.ID,
 		}), nil
 
 	default:

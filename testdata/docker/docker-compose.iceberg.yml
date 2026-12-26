@@ -1,0 +1,14 @@
+services:
+  iceberg-rest:
+    image: tabulario/iceberg-rest:latest
+    container_name: rl-local-iceberg
+    environment:
+      CATALOG_WAREHOUSE: file:///tmp/warehouse
+      CATALOG_IO__IMPL: org.apache.iceberg.io.ResolvingFileIO
+    ports:
+      - "127.0.0.1:8181:8181"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/8181'"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
