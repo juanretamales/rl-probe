@@ -1,0 +1,48 @@
+param(
+    [ValidateSet("all", "minio", "redpanda", "qdrant")]
+    [string]$Target = "all"
+)
+
+$ErrorActionPreference = "Stop"
+
+function Seed-Minio {
+    Write-Host "Seeding MinIO buckets and sample objects..." -ForegroundColor Cyan
+    docker run --rm --network host minio/mc sh -c @"
+mc alias set local http://127.0.0.1:9000 minioadmin minioadmin123 && \
+mc mb --ignore-existing local/raw-lake && \
+mc mb --ignore-existing local/curated-warehouse && \
+mc mb --ignore-existing local/ml-artifacts && \
+echo 'id,customer,amount,currency\n1,cust-01,120.50,USD\n2,cust-02,89.00,USD' | mc pipe local/raw-lake/orders/2026/01/orders.csv && \
+echo '{"event":"signup","user_id":"u-101","plan":"pro"}' | mc pipe local/raw-lake/events/signup.json && \
+echo '{"model":"churn-v2","accuracy":0.91}' | mc pipe local/ml-artifacts/models/churn-v2/metrics.json
+"@
+}
+
+function Seed-Redpanda {
+    Write-Host "Seeding Redpanda topics and sample events..." -ForegroundColor Cyan
+    docker exec rl-local-redpanda rpk topic create orders.events users.activity payments.settled --partitions 3 --replicas 1 2>$null
+    '{"order_id":"ord-1001","amount":179.40,"currency":"USD"}' | docker exec -i rl-local-redpanda rpk topic produce orders.events
+    '{"user_id":"u-101","action":"login","ip":"10.0.0.1"}' | docker exec -i rl-local-redpanda rpk topic produce users.activity
+    '{"payment_id":"pay-501","status":"SETTLED"}' | docker exec -i rl-local-redpanda rpk topic produce payments.settled
+}
+
+function Seed-Qdrant {
+    Write-Host "Seeding Qdrant collections and sample vectors..." -ForegroundColor Cyan
+    $bodyCatalog = @{
+        vectors = @{ size = 4; distance = "Cosine" }
+    } | ConvertTo-Json -Depth 5
+    Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:6333/collections/catalog_embeddings" -ContentType "application/json" -Body $bodyCatalog | Out-Null
+
+    $pointsBody = @{
+        points = @(
+            @{ id = 1; vector = @(0.12, 0.85, 0.33, 0.44); payload = @{ table = "public.film"; domain = "media" } },
+            @{ id = 2; vector = @(0.71, 0.22, 0.64, 0.19); payload = @{ table = "public.customer"; domain = "crm" } }
+        )
+    } | ConvertTo-Json -Depth 6
+    Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:6333/collections/catalog_embeddings/points?wait=true" -ContentType "application/json" -Body $pointsBody | Out-Null
+}
+
+if ($Target -eq "all" -or $Target -eq "minio") { Seed-Minio }
+if ($Target -eq "all" -or $Target -eq "redpanda") { Seed-Redpanda }
+if ($Target -eq "all" -or $Target -eq "qdrant") { Seed-Qdrant }
+Write-Host "Seed completed." -ForegroundColor Green

@@ -18,6 +18,10 @@ var supportedConnectors = map[string]bool{
 	"openai_compat": true,
 	"mlflow":        true,
 	"mcp":           true,
+	"clickhouse":    true,
+	"qdrant":        true,
+	"s3":            true,
+	"kafka":         true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

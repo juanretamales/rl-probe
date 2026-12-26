@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"rl-probe/internal/connectors"
+	"rl-probe/internal/connectors/clickhouse"
+	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
 	"rl-probe/internal/connectors/mlflow"
 	"rl-probe/internal/connectors/mongodb"
@@ -17,6 +19,8 @@ import (
 	"rl-probe/internal/connectors/openapi"
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
+	"rl-probe/internal/connectors/qdrant"
+	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlserver"
 	"rl-probe/internal/domain"
 
@@ -34,6 +38,10 @@ var (
 	_ connectors.Connector = (*ollama.Connector)(nil)
 	_ connectors.Connector = (*mlflow.Connector)(nil)
 	_ connectors.Connector = (*mcp.Connector)(nil)
+	_ connectors.Connector = (*clickhouse.Connector)(nil)
+	_ connectors.Connector = (*qdrant.Connector)(nil)
+	_ connectors.Connector = (*s3.Connector)(nil)
+	_ connectors.Connector = (*kafka.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

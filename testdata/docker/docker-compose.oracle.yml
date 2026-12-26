@@ -1,0 +1,15 @@
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    container_name: rl-local-oracle
+    environment:
+      ORACLE_PASSWORD: "LocalTestPass123!"
+    ports:
+      - "127.0.0.1:1521:1521"
+    volumes:
+      - ./init/oracle:/container-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 15

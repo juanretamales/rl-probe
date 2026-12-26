@@ -1,0 +1,58 @@
+# Entornos Docker Locales por Motor (`testdata/docker`)
+
+Cada archivo `docker-compose.<motor>.yml` levanta **un único servicio aislado** para evitar saturar la memoria RAM durante pruebas locales e integración de `rl-probe`.
+
+> Todas las credenciales definidas aquí son **exclusivamente para desarrollo local** en `127.0.0.1`.
+
+## Uso rápido
+
+Levantar solo el motor que necesitas probar:
+
+```bash
+docker compose -f testdata/docker/docker-compose.postgres.yml up -d
+```
+
+Detener y liberar RAM al terminar:
+
+```bash
+docker compose -f testdata/docker/docker-compose.postgres.yml down
+```
+
+Para borrar también los volúmenes de datos locales:
+
+```bash
+docker compose -f testdata/docker/docker-compose.postgres.yml down -v
+```
+
+## Motores disponibles
+
+### Conectores ya implementados
+| Archivo | Motor | Puerto local | Credenciales de prueba |
+| :--- | :--- | :--- | :--- |
+| `docker-compose.postgres.yml` | PostgreSQL 16 | `5432` | `rl_test` / `rl_test_pass` (DB: `rl_sample`) |
+| `docker-compose.mysql.yml` | MySQL 8.0 | `3306` | `rl_test` / `rl_test_pass` (DB: `rl_sample`) |
+| `docker-compose.sqlserver.yml` | SQL Server 2022 | `1433` | `sa` / `LocalTestPass123!` |
+| `docker-compose.oracle.yml` | Oracle Free 23 (`slim-faststart`) | `1521` | `system` / `LocalTestPass123!` (PDB: `FREEPDB1`) |
+| `docker-compose.mongodb.yml` | MongoDB 7 | `27017` | `rl_test` / `rl_test_pass` (authSource: `admin`) |
+
+### Alternativas locales para futuros conectores (sin nube paga)
+| Archivo | Tecnología / Emula | Puerto local | Credenciales / Acceso |
+| :--- | :--- | :--- | :--- |
+| `docker-compose.minio.yml` | MinIO (S3-compatible) | `9000` (API), `9001` (UI) | `minioadmin` / `minioadmin123` |
+| `docker-compose.clickhouse.yml` | ClickHouse (OLAP / DW) | `8123` (HTTP), `9009` (Native) | `rl_test` / `rl_test_pass` (DB: `rl_sample`) |
+| `docker-compose.redpanda.yml` | Redpanda (Kafka-compatible) | `19092` (Kafka), `18081` (Schema Registry) | Sin auth local |
+| `docker-compose.qdrant.yml` | Qdrant (Vector DB / RAG) | `6333` (HTTP), `6334` (gRPC) | Sin auth local |
+
+## Datasets realistas precargados
+
+* **PostgreSQL** (`init/postgres/01-pagila-sample.sql`): modelo **Pagila** (`film`, `actor`, `category`, `customer`, `rental`, `payment`, vistas, vista materializada en esquema `analytics`, enums, `jsonb`, FKs e índices).
+* **MySQL** (`init/mysql/01-sakila-sample.sql`): modelo **Sakila** (`film`, `actor`, `category`, `customer`, `payment`, vista `film_list`, FKs).
+* **SQL Server** (`init/sqlserver/01-adventureworks-sample.sql`): modelo **AdventureWorks** (esquemas `Production` y `Sales`, columnas calculadas, FKs y vista `Sales.vCustomerOrders`).
+* **Oracle** (`init/oracle/01-sh-sample.sql`): modelo **Sales History (SH)** en `FREEPDB1` (usuario `rl_test`, tablas `channels`, `products`, `customers`, `sales` y vista `sales_summary_v`).
+* **MongoDB** (`init/mongodb/01-mflix-sample.js`): modelo **sample_mflix** (`movies`, `users`, `theaters` con subdocumentos, arrays, GeoJSON e índices).
+* **ClickHouse** (`init/clickhouse/01-ecommerce-olap.sql`): modelo OLAP de e-commerce y telemetría (`products`, `orders`, `web_events` con `MergeTree` particionado).
+* **MinIO / Redpanda / Qdrant**: después de levantar el contenedor deseado, ejecuta:
+
+```powershell
+.\testdata\docker\seed-services.ps1 -Target minio   # o redpanda, qdrant, all
+```

@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rl-local-postgres
+    environment:
+      POSTGRES_USER: rl_test
+      POSTGRES_PASSWORD: rl_test_pass
+      POSTGRES_DB: rl_sample
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./init/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rl_test -d rl_sample"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

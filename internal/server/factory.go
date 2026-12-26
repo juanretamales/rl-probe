@@ -8,6 +8,8 @@ import (
 
 	"rl-probe/internal/config"
 	"rl-probe/internal/connectors"
+	"rl-probe/internal/connectors/clickhouse"
+	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
 	"rl-probe/internal/connectors/mlflow"
 	"rl-probe/internal/connectors/mongodb"
@@ -16,6 +18,8 @@ import (
 	"rl-probe/internal/connectors/openapi"
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
+	"rl-probe/internal/connectors/qdrant"
+	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlserver"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -161,6 +165,59 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Database:   target.Database,
 			AuthHeader: target.AuthHeader,
 			Token:      token,
+		}), nil
+
+	case "clickhouse":
+		return clickhouse.NewConnector(clickhouse.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Port:     target.Port,
+			Database: target.Database,
+			User:     target.User,
+			Password: target.Password,
+		}), nil
+
+	case "qdrant":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return qdrant.NewConnector(qdrant.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "s3":
+		secretKey := target.Password
+		if secretKey == "" && target.TokenEnv != "" {
+			secretKey = os.Getenv(target.TokenEnv)
+		}
+		return s3.NewConnector(s3.Config{
+			TargetID:  target.ID,
+			BaseURL:   target.SpecURL,
+			Host:      target.Host,
+			Port:      target.Port,
+			Bucket:    target.Database,
+			Region:    target.ServiceName,
+			AccessKey: target.User,
+			SecretKey: secretKey,
+		}), nil
+
+	case "kafka":
+		return kafka.NewConnector(kafka.Config{
+			TargetID:          target.ID,
+			Host:              target.Host,
+			Port:              target.Port,
+			Database:          target.Database,
+			User:              target.User,
+			Password:          target.Password,
+			SchemaRegistryURL: target.SpecURL,
 		}), nil
 
 	default:

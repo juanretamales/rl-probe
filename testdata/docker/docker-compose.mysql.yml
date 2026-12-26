@@ -1,0 +1,18 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: rl-local-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: LocalTestPass123!
+      MYSQL_DATABASE: rl_sample
+      MYSQL_USER: rl_test
+      MYSQL_PASSWORD: rl_test_pass
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - ./init/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "rl_test", "-prl_test_pass"]
+      interval: 5s
+      timeout: 3s
+      retries: 15

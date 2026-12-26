@@ -1,0 +1,17 @@
+services:
+  mongodb:
+    image: mongo:7
+    container_name: rl-local-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: rl_test
+      MONGO_INITDB_ROOT_PASSWORD: rl_test_pass
+      MONGO_INITDB_DATABASE: rl_sample
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - ./init/mongodb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
