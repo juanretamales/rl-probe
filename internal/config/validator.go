@@ -23,6 +23,8 @@ var supportedConnectors = map[string]bool{
 	"s3":            true,
 	"kafka":         true,
 	"dbt":           true,
+	"opensearch":    true,
+	"elasticsearch": true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

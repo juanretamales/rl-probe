@@ -42,6 +42,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.clickhouse.yml` | ClickHouse (OLAP / DW) | `8123` (HTTP), `9009` (Native) | `rl_test` / `rl_test_pass` (DB: `rl_sample`) |
 | `docker-compose.redpanda.yml` | Redpanda (Kafka-compatible) | `19092` (Kafka), `18081` (Schema Registry) | Sin auth local |
 | `docker-compose.qdrant.yml` | Qdrant (Vector DB / RAG) | `6333` (HTTP), `6334` (gRPC) | Sin auth local |
+| `docker-compose.opensearch.yml` | OpenSearch (Search / Elasticsearch) | `9200` (HTTP) | Sin auth local (`256MB` heap) |
 
 ## Datasets realistas precargados
 

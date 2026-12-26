@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("all", "minio", "redpanda", "qdrant")]
+    [ValidateSet("all", "minio", "redpanda", "qdrant", "opensearch")]
     [string]$Target = "all"
 )
 
@@ -42,7 +42,26 @@ function Seed-Qdrant {
     Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:6333/collections/catalog_embeddings/points?wait=true" -ContentType "application/json" -Body $pointsBody | Out-Null
 }
 
+function Seed-OpenSearch {
+    Write-Host "Seeding OpenSearch indices, mappings and sample documents..." -ForegroundColor Cyan
+    $ordersMapping = @{
+        mappings = @{
+            properties = @{
+                order_id = @{ type = "keyword" }
+                status   = @{ type = "keyword" }
+                total    = @{ type = "double" }
+                customer = @{ properties = @{ email = @{ type = "keyword" }; country = @{ type = "keyword" } } }
+            }
+        }
+    } | ConvertTo-Json -Depth 6
+    try { Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:9200/ecommerce-orders" -ContentType "application/json" -Body $ordersMapping | Out-Null } catch {}
+
+    $doc1 = @{ order_id = "ORD-1001"; status = "PAID"; total = 179.40; customer = @{ email = "ana@example.org"; country = "CL" } } | ConvertTo-Json -Depth 4
+    Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:9200/ecommerce-orders/_doc/1?refresh=true" -ContentType "application/json" -Body $doc1 | Out-Null
+}
+
 if ($Target -eq "all" -or $Target -eq "minio") { Seed-Minio }
 if ($Target -eq "all" -or $Target -eq "redpanda") { Seed-Redpanda }
 if ($Target -eq "all" -or $Target -eq "qdrant") { Seed-Qdrant }
+if ($Target -eq "all" -or $Target -eq "opensearch") { Seed-OpenSearch }
 Write-Host "Seed completed." -ForegroundColor Green

@@ -17,6 +17,7 @@ import (
 	"rl-probe/internal/connectors/mysql"
 	"rl-probe/internal/connectors/ollama"
 	"rl-probe/internal/connectors/openapi"
+	"rl-probe/internal/connectors/opensearch"
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
 	"rl-probe/internal/connectors/qdrant"
@@ -226,6 +227,23 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			TargetID:     target.ID,
 			ManifestPath: target.SpecFile,
 			Database:     target.Database,
+		}), nil
+
+	case "opensearch", "elasticsearch":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return opensearch.NewConnector(opensearch.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			User:       target.User,
+			Password:   target.Password,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
 		}), nil
 
 	default:
