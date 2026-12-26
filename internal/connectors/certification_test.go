@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"rl-probe/internal/connectors"
+	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/kafka"
@@ -52,6 +53,7 @@ var (
 	_ connectors.Connector = (*redis.Connector)(nil)
 	_ connectors.Connector = (*trino.Connector)(nil)
 	_ connectors.Connector = (*sqlite.Connector)(nil)
+	_ connectors.Connector = (*azureblob.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

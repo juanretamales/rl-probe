@@ -45,6 +45,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.opensearch.yml` | OpenSearch (Search / Elasticsearch) | `9200` (HTTP) | Sin auth local (`256MB` heap) |
 | `docker-compose.redis.yml` | Redis / Valkey (Key-Value) | `6379` (TCP) | Sin auth local |
 | `docker-compose.trino.yml` | Trino / Presto (SQL federado / Lakehouse) | `8088` (HTTP) | Sin auth local (incluye catálogos `tpch` y `tpcds` de fábrica) |
+| `docker-compose.azurite.yml` | Azurite (Azure Blob Storage) | `10000` (HTTP) | `devstoreaccount1` (key estándar local) |
 
 ## Datasets realistas precargados
 

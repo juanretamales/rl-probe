@@ -30,6 +30,7 @@ var supportedConnectors = map[string]bool{
 	"trino":         true,
 	"presto":        true,
 	"sqlite":        true,
+	"azure_blob":    true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

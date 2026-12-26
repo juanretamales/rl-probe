@@ -8,6 +8,7 @@ import (
 
 	"rl-probe/internal/config"
 	"rl-probe/internal/connectors"
+	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/kafka"
@@ -284,6 +285,21 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			return nil, fmt.Errorf("failed to open sqlite file: %w", err)
 		}
 		return sqlite.NewConnector(db, target.ID, dbPath), nil
+
+	case "azure_blob":
+		key := target.Password
+		if key == "" && target.TokenEnv != "" {
+			key = os.Getenv(target.TokenEnv)
+		}
+		return azureblob.NewConnector(azureblob.Config{
+			TargetID:    target.ID,
+			BaseURL:     target.SpecURL,
+			Host:        target.Host,
+			Port:        target.Port,
+			AccountName: target.User,
+			AccountKey:  key,
+			Container:   target.Database,
+		}), nil
 
 	default:
 		return nil, fmt.Errorf("unsupported connector type: %s", target.Connector)
