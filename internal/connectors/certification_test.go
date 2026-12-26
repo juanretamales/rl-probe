@@ -22,6 +22,7 @@ import (
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
 	"rl-probe/internal/connectors/qdrant"
+	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlserver"
 	"rl-probe/internal/domain"
@@ -46,6 +47,7 @@ var (
 	_ connectors.Connector = (*kafka.Connector)(nil)
 	_ connectors.Connector = (*dbt.Connector)(nil)
 	_ connectors.Connector = (*opensearch.Connector)(nil)
+	_ connectors.Connector = (*redis.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

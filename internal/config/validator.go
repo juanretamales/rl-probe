@@ -25,6 +25,8 @@ var supportedConnectors = map[string]bool{
 	"dbt":           true,
 	"opensearch":    true,
 	"elasticsearch": true,
+	"redis":         true,
+	"valkey":        true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

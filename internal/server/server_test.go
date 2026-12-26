@@ -52,10 +52,10 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 				Port:      9042,
 			},
 			{
-				ID:        "target-redis-unsupported",
-				Connector: "redis",
+				ID:        "target-bigquery-unsupported",
+				Connector: "bigquery",
 				Host:      "localhost",
-				Port:      6379,
+				Port:      443,
 			},
 		},
 	}
@@ -77,7 +77,7 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 		"target-snowflake-unsupported",
 		"target-dynamo-unsupported",
 		"target-cassandra-unsupported",
-		"target-redis-unsupported",
+		"target-bigquery-unsupported",
 	}
 
 	for i, expectedID := range expectedOmitted {

@@ -21,6 +21,7 @@ import (
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
 	"rl-probe/internal/connectors/qdrant"
+	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlserver"
 
@@ -244,6 +245,16 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Password:   target.Password,
 			AuthHeader: target.AuthHeader,
 			Token:      token,
+		}), nil
+
+	case "redis", "valkey":
+		return redis.NewConnector(redis.Config{
+			TargetID: target.ID,
+			Host:     target.Host,
+			Port:     target.Port,
+			Database: target.Database,
+			User:     target.User,
+			Password: target.Password,
 		}), nil
 
 	default:

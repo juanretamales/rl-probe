@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("all", "minio", "redpanda", "qdrant", "opensearch")]
+    [ValidateSet("all", "minio", "redpanda", "qdrant", "opensearch", "redis")]
     [string]$Target = "all"
 )
 
@@ -60,8 +60,18 @@ function Seed-OpenSearch {
     Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:9200/ecommerce-orders/_doc/1?refresh=true" -ContentType "application/json" -Body $doc1 | Out-Null
 }
 
+function Seed-Redis {
+    Write-Host "Seeding Redis keys (strings, hashes, lists, sets)..." -ForegroundColor Cyan
+    docker exec rl-local-redis redis-cli SET session:user:101 '{"role":"analyst"}' | Out-Null
+    docker exec rl-local-redis redis-cli SET session:user:102 '{"role":"viewer"}' | Out-Null
+    docker exec rl-local-redis redis-cli HSET cart:101 sku "SKU-1001" qty "2" | Out-Null
+    docker exec rl-local-redis redis-cli RPUSH queue:emails "welcome@example.org" | Out-Null
+    docker exec rl-local-redis redis-cli SADD tags:featured "electronics" "office" | Out-Null
+}
+
 if ($Target -eq "all" -or $Target -eq "minio") { Seed-Minio }
 if ($Target -eq "all" -or $Target -eq "redpanda") { Seed-Redpanda }
 if ($Target -eq "all" -or $Target -eq "qdrant") { Seed-Qdrant }
 if ($Target -eq "all" -or $Target -eq "opensearch") { Seed-OpenSearch }
+if ($Target -eq "all" -or $Target -eq "redis") { Seed-Redis }
 Write-Host "Seed completed." -ForegroundColor Green
