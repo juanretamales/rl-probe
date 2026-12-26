@@ -14,6 +14,7 @@ import (
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
 	"rl-probe/internal/connectors/ducklake"
+	"rl-probe/internal/connectors/grafana"
 	"rl-probe/internal/connectors/iceberg"
 	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
@@ -27,11 +28,13 @@ import (
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
 	"rl-probe/internal/connectors/prefect"
+	"rl-probe/internal/connectors/prometheus"
 	"rl-probe/internal/connectors/qdrant"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlite"
 	"rl-probe/internal/connectors/sqlserver"
+	"rl-probe/internal/connectors/superset"
 	"rl-probe/internal/connectors/trino"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -402,6 +405,58 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			TargetID: target.ID,
 			FilePath: filePath,
 			Database: target.ID,
+		}), nil
+
+	case "superset":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return superset.NewConnector(superset.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			User:       target.User,
+			Password:   target.Password,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "grafana":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return grafana.NewConnector(grafana.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			User:       target.User,
+			Password:   target.Password,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "prometheus", "exporter", "prometheus_exporter":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return prometheus.NewConnector(prometheus.Config{
+			TargetID:   target.ID,
+			Mode:       target.Connector,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			User:       target.User,
+			Password:   target.Password,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
 		}), nil
 
 	default:

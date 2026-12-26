@@ -15,6 +15,7 @@ import (
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
 	"rl-probe/internal/connectors/ducklake"
+	"rl-probe/internal/connectors/grafana"
 	"rl-probe/internal/connectors/iceberg"
 	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
@@ -28,11 +29,13 @@ import (
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
 	"rl-probe/internal/connectors/prefect"
+	"rl-probe/internal/connectors/prometheus"
 	"rl-probe/internal/connectors/qdrant"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/sqlite"
 	"rl-probe/internal/connectors/sqlserver"
+	"rl-probe/internal/connectors/superset"
 	"rl-probe/internal/connectors/trino"
 	"rl-probe/internal/domain"
 
@@ -66,6 +69,9 @@ var (
 	_ connectors.Connector = (*iceberg.Connector)(nil)
 	_ connectors.Connector = (*ducklake.Connector)(nil)
 	_ connectors.Connector = (*duckdb.Connector)(nil)
+	_ connectors.Connector = (*superset.Connector)(nil)
+	_ connectors.Connector = (*grafana.Connector)(nil)
+	_ connectors.Connector = (*prometheus.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

@@ -50,6 +50,9 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.metabase.yml` | Metabase (BI / Dashboards) | `3000` (HTTP) | Setup inicial en UI (`Sample Database` incluido) |
 | `docker-compose.prefect.yml` | Prefect 3 (Orquestación / Flows) | `4200` (HTTP) | Sin auth local |
 | `docker-compose.iceberg.yml` | Apache Iceberg REST Catalog (Lakehouse) | `8181` (HTTP) | Sin auth local |
+| `docker-compose.superset.yml` | Apache Superset (BI / Datasets / Dashboards) | `8087` (HTTP) | `admin` / `admin` |
+| `docker-compose.grafana.yml` | Grafana (Observabilidad / Dashboards) | `3001` (HTTP) | `admin` / `admin` |
+| `docker-compose.prometheus.yml` | Prometheus + Node Exporter | `9090` (Prom), `9100` (Exporter) | Sin auth local |
 
 ## Datasets realistas precargados
 

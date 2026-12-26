@@ -68,6 +68,22 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-iceberg", Connector: "iceberg_rest", Host: "127.0.0.1", Port: 8181, Database: "iceberg_local",
 		}
+	case "superset":
+		targetCfg = config.TargetConfig{
+			ID: "live-superset", Connector: "superset", Host: "127.0.0.1", Port: 8087, User: "admin", Password: "admin",
+		}
+	case "grafana":
+		targetCfg = config.TargetConfig{
+			ID: "live-grafana", Connector: "grafana", Host: "127.0.0.1", Port: 3001, User: "admin", Password: "admin",
+		}
+	case "prometheus":
+		targetCfg = config.TargetConfig{
+			ID: "live-prom", Connector: "prometheus", Host: "127.0.0.1", Port: 9090,
+		}
+	case "exporter":
+		targetCfg = config.TargetConfig{
+			ID: "live-exporter", Connector: "exporter", Host: "127.0.0.1", Port: 9100,
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}

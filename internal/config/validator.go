@@ -36,7 +36,12 @@ var supportedConnectors = map[string]bool{
 	"prefect":       true,
 	"iceberg_rest":  true,
 	"ducklake":      true,
-	"duckdb":        true,
+	"duckdb":              true,
+	"superset":            true,
+	"grafana":             true,
+	"prometheus":          true,
+	"exporter":            true,
+	"prometheus_exporter": true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.
