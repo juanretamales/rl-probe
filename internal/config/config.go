@@ -18,7 +18,8 @@ type Config struct {
 }
 
 type ProbeConfig struct {
-	ID string `yaml:"id"`
+	ID                   string `yaml:"id"`
+	EnableBetaConnectors bool   `yaml:"enable_beta_connectors,omitempty"`
 }
 
 type ServerConfig struct {

@@ -75,6 +75,7 @@ func TestLiveConnector(t *testing.T) {
 			ID: "live-superset", Connector: "superset", Host: "127.0.0.1", Port: 8087, User: "admin", Password: "admin",
 		}
 	case "grafana":
+		seedGrafana(t)
 		targetCfg = config.TargetConfig{
 			ID: "live-grafana", Connector: "grafana", Host: "127.0.0.1", Port: 3001, User: "admin", Password: "admin",
 		}
@@ -128,11 +129,15 @@ func TestLiveConnector(t *testing.T) {
 			ID: "live-dynamo", Connector: "dynamodb", SpecURL: "http://127.0.0.1:8001",
 			User: "local", Password: "local", ServiceName: "us-east-1",
 		}
+	case "trino":
+		targetCfg = config.TargetConfig{
+			ID: "live-trino", Connector: "trino", Host: "127.0.0.1", Port: 8088, Database: "tpch", User: "rl_probe",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
 
-	factory := server.NewConnectorFactory()
+	factory := server.NewConnectorFactoryWithOptions(true)
 	conn, err := factory.Create(targetCfg)
 	if err != nil {
 		t.Fatalf("factory.Create(%s) failed: %v", targetType, err)
@@ -245,6 +250,34 @@ func seedNeo4j(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	req.SetBasicAuth("neo4j", "LocalTestPass123!")
 	if resp, err := http.DefaultClient.Do(req); err == nil {
+		resp.Body.Close()
+	}
+}
+
+func seedGrafana(t *testing.T) {
+	t.Helper()
+	dsReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:3001/api/datasources",
+		bytes.NewBufferString(`{"name":"Prometheus-Local","type":"prometheus","url":"http://localhost:9090","access":"proxy","isDefault":true}`))
+	dsReq.Header.Set("Content-Type", "application/json")
+	dsReq.SetBasicAuth("admin", "admin")
+	if resp, err := http.DefaultClient.Do(dsReq); err == nil {
+		resp.Body.Close()
+	}
+
+	dashReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:3001/api/dashboards/db",
+		bytes.NewBufferString(`{
+			"dashboard": {
+				"title": "Node Exporter Metrics",
+				"panels": [
+					{"id": 1, "title": "CPU Usage", "type": "timeseries"},
+					{"id": 2, "title": "Memory Free", "type": "gauge"}
+				]
+			},
+			"overwrite": true
+		}`))
+	dashReq.Header.Set("Content-Type", "application/json")
+	dashReq.SetBasicAuth("admin", "admin")
+	if resp, err := http.DefaultClient.Do(dashReq); err == nil {
 		resp.Body.Close()
 	}
 }

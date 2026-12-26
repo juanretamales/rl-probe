@@ -140,3 +140,13 @@ Siempre que se implemente o modifique un conector y exista una imagen Docker o e
 1. Levantar **un único contenedor a la vez** desde `testdata/docker/docker-compose.<motor>.yml` para no saturar la RAM.
 2. Ejecutar pruebas reales de integración contra el servicio en vivo (`TestLiveConnector` con `RL_LIVE_CONNECTOR=<motor>`).
 3. Apagar y limpiar el contenedor (`docker compose ... down -v`) al finalizar antes de pasar al siguiente motor.
+
+## Conectores no probados en vivo (Estado `beta`)
+
+Si un conector **no puede ser probado contra un servicio real o emulador local** (por ejemplo, plataformas Cloud/SaaS sin emulador disponible o motores aún no verificados en vivo):
+
+1. Debe quedar marcado en estado **`beta`** dentro de `betaConnectors` en `internal/config/validator.go`.
+2. Permanecerá **desactivado por defecto** en `ConnectorFactory` para no asegurar un comportamiento no verificado en producción.
+3. Solo se podrá habilitar explícitamente mediante:
+   - configuración en `config.yaml`: `probe.enable_beta_connectors: true`, o
+   - variables de entorno: `RL_ENABLE_BETA_CONNECTORS=true` (global) o `RL_ENABLE_CONNECTOR_<NOMBRE>=true` (por conector).

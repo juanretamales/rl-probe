@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"strings"
 
 	"rl-probe/internal/config"
 	"rl-probe/internal/connectors"
@@ -23,6 +24,7 @@ import (
 	"rl-probe/internal/connectors/grafana"
 	"rl-probe/internal/connectors/iceberg"
 	"rl-probe/internal/connectors/kafka"
+	"rl-probe/internal/connectors/looker"
 	"rl-probe/internal/connectors/mcp"
 	"rl-probe/internal/connectors/metabase"
 	"rl-probe/internal/connectors/mlflow"
@@ -35,6 +37,7 @@ import (
 	"rl-probe/internal/connectors/opensearch"
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
+	"rl-probe/internal/connectors/powerbi"
 	"rl-probe/internal/connectors/prefect"
 	"rl-probe/internal/connectors/prometheus"
 	"rl-probe/internal/connectors/qdrant"
@@ -45,6 +48,7 @@ import (
 	"rl-probe/internal/connectors/sqlite"
 	"rl-probe/internal/connectors/sqlserver"
 	"rl-probe/internal/connectors/superset"
+	"rl-probe/internal/connectors/tableau"
 	"rl-probe/internal/connectors/trino"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -52,13 +56,34 @@ import (
 )
 
 // ConnectorFactory is responsible for instantiating the right connector based on the target configuration
-type ConnectorFactory struct{}
+type ConnectorFactory struct {
+	enableBeta bool
+}
 
 func NewConnectorFactory() *ConnectorFactory {
 	return &ConnectorFactory{}
 }
 
+// NewConnectorFactoryWithOptions creates a factory with explicit beta-connector toggle.
+func NewConnectorFactoryWithOptions(enableBeta bool) *ConnectorFactory {
+	return &ConnectorFactory{enableBeta: enableBeta}
+}
+
+func (f *ConnectorFactory) isBetaEnabled(connector string) bool {
+	if f.enableBeta {
+		return true
+	}
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("RL_ENABLE_BETA_CONNECTORS")), "true") {
+		return true
+	}
+	envKey := "RL_ENABLE_CONNECTOR_" + strings.ToUpper(strings.ReplaceAll(connector, "-", "_"))
+	return strings.EqualFold(strings.TrimSpace(os.Getenv(envKey)), "true")
+}
+
 func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connector, error) {
+	if config.IsBetaConnector(target.Connector) && !f.isBetaEnabled(target.Connector) {
+		return nil, fmt.Errorf("connector %q is in BETA (not live-verified) and disabled by default; set probe.enable_beta_connectors=true or RL_ENABLE_BETA_CONNECTORS=true to enable", target.Connector)
+	}
 	switch target.Connector {
 	case "postgresql":
 		connStr := fmt.Sprintf("host=%s port=%d dbname=%s user=%s password=%s sslmode=disable", 
@@ -619,6 +644,46 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Database:  target.Database,
 			AccessKey: target.User,
 			SecretKey: secretKey,
+		}), nil
+
+	case "powerbi":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return powerbi.NewConnector(powerbi.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			GroupID:  target.ServiceName,
+			Database: target.Database,
+			Token:    token,
+		}), nil
+
+	case "tableau":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return tableau.NewConnector(tableau.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			SiteID:   target.ServiceName,
+			Database: target.Database,
+			Token:    token,
+		}), nil
+
+	case "looker":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return looker.NewConnector(looker.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Database: target.Database,
+			Token:    token,
 		}), nil
 
 	default:

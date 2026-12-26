@@ -24,6 +24,7 @@ import (
 	"rl-probe/internal/connectors/grafana"
 	"rl-probe/internal/connectors/iceberg"
 	"rl-probe/internal/connectors/kafka"
+	"rl-probe/internal/connectors/looker"
 	"rl-probe/internal/connectors/mcp"
 	"rl-probe/internal/connectors/metabase"
 	"rl-probe/internal/connectors/mlflow"
@@ -36,6 +37,7 @@ import (
 	"rl-probe/internal/connectors/opensearch"
 	"rl-probe/internal/connectors/oracle"
 	"rl-probe/internal/connectors/postgresql"
+	"rl-probe/internal/connectors/powerbi"
 	"rl-probe/internal/connectors/prefect"
 	"rl-probe/internal/connectors/prometheus"
 	"rl-probe/internal/connectors/qdrant"
@@ -46,6 +48,7 @@ import (
 	"rl-probe/internal/connectors/sqlite"
 	"rl-probe/internal/connectors/sqlserver"
 	"rl-probe/internal/connectors/superset"
+	"rl-probe/internal/connectors/tableau"
 	"rl-probe/internal/connectors/trino"
 	"rl-probe/internal/domain"
 
@@ -92,6 +95,9 @@ var (
 	_ connectors.Connector = (*bigquery.Connector)(nil)
 	_ connectors.Connector = (*databricks.Connector)(nil)
 	_ connectors.Connector = (*dynamodb.Connector)(nil)
+	_ connectors.Connector = (*powerbi.Connector)(nil)
+	_ connectors.Connector = (*tableau.Connector)(nil)
+	_ connectors.Connector = (*looker.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

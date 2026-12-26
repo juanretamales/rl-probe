@@ -78,7 +78,7 @@ func NewServer(cfg *config.Config) *Server {
 
 	// Registry & Connector Factory
 	registry := api.NewSimpleRegistry()
-	factory := NewConnectorFactory()
+	factory := NewConnectorFactoryWithOptions(cfg.Probe.EnableBetaConnectors)
 	
 	// Observability Storage & Poller
 	storage := observability.NewStorage("metrics_data")
@@ -97,6 +97,9 @@ func NewServer(cfg *config.Config) *Server {
 				Reason:    err,
 			})
 			continue
+		}
+		if config.IsBetaConnector(targetCfg.Connector) {
+			fmt.Printf("Warning: el conector [%s] (target '%s') se encuentra en BETA; si funciona o encuentras algun bug por favor reportarlo al repositorio.\n", targetCfg.Connector, targetCfg.ID)
 		}
 		registry.Register(targetCfg.ID, connector)
 		

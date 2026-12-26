@@ -56,6 +56,37 @@ var supportedConnectors = map[string]bool{
 	"bigquery":            true,
 	"databricks":          true,
 	"dynamodb":            true,
+	"powerbi":             true,
+	"tableau":             true,
+	"looker":              true,
+}
+
+// betaConnectors lists connectors that have not yet been verified against a live
+// engine or local emulator; they are disabled by default unless explicitly enabled.
+var betaConnectors = map[string]bool{
+	"snowflake":     true,
+	"databricks":    true,
+	"redshift":      true,
+	"duckdb":        true,
+	"powerbi":       true,
+	"tableau":       true,
+	"looker":        true,
+	"airflow":       true,
+	"metabase":      true,
+	"prefect":       true,
+	"superset":      true,
+	"opensearch":    true,
+	"elasticsearch": true,
+	"trino":         true,
+	"presto":        true,
+	"cassandra":     true,
+	"celery":        true,
+	"flower":        true,
+}
+
+// IsBetaConnector reports whether a connector is in beta (unverified live) state.
+func IsBetaConnector(name string) bool {
+	return betaConnectors[name]
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

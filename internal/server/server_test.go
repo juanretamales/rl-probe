@@ -34,8 +34,8 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 				Password:  "testpass",
 			},
 			{
-				ID:        "target-powerbi-unsupported",
-				Connector: "powerbi",
+				ID:        "target-cognos-unsupported",
+				Connector: "cognos",
 				Host:      "localhost",
 				Port:      443,
 			},
@@ -46,14 +46,14 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 				Port:      8000,
 			},
 			{
-				ID:        "target-tableau-unsupported",
-				Connector: "tableau",
+				ID:        "target-qlik-unsupported",
+				Connector: "qlik",
 				Host:      "localhost",
 				Port:      443,
 			},
 			{
-				ID:        "target-looker-unsupported",
-				Connector: "looker",
+				ID:        "target-mode-unsupported",
+				Connector: "mode",
 				Host:      "localhost",
 				Port:      443,
 			},
@@ -74,10 +74,10 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 	}
 
 	expectedOmitted := []string{
-		"target-powerbi-unsupported",
+		"target-cognos-unsupported",
 		"target-synapse-unsupported",
-		"target-tableau-unsupported",
-		"target-looker-unsupported",
+		"target-qlik-unsupported",
+		"target-mode-unsupported",
 	}
 
 	for i, expectedID := range expectedOmitted {
@@ -92,5 +92,31 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 	}
 	if cfg.Targets[0].ID != "target-postgres-valid" {
 		t.Errorf("expected active target to be target-postgres-valid, got %s", cfg.Targets[0].ID)
+	}
+}
+
+func TestConnectorFactory_BetaGate(t *testing.T) {
+	target := config.TargetConfig{
+		ID:        "sf-beta",
+		Connector: "snowflake",
+		Host:      "acct.snowflakecomputing.com",
+	}
+
+	// Disabled by default
+	f := server.NewConnectorFactory()
+	if _, err := f.Create(target); err == nil {
+		t.Fatal("expected beta connector snowflake to be disabled by default")
+	}
+
+	// Enabled via config option
+	fEnabled := server.NewConnectorFactoryWithOptions(true)
+	if conn, err := fEnabled.Create(target); err != nil || conn == nil {
+		t.Fatalf("expected beta connector to load when enableBeta=true, got err=%v", err)
+	}
+
+	// Enabled via per-connector environment variable
+	t.Setenv("RL_ENABLE_CONNECTOR_SNOWFLAKE", "true")
+	if conn, err := f.Create(target); err != nil || conn == nil {
+		t.Fatalf("expected beta connector to load via RL_ENABLE_CONNECTOR_SNOWFLAKE, got err=%v", err)
 	}
 }
