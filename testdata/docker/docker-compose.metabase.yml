@@ -1,0 +1,13 @@
+services:
+  metabase:
+    image: metabase/metabase:latest
+    container_name: rl-local-metabase
+    environment:
+      JAVA_OPTS: "-Xms256m -Xmx512m"
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/api/health | grep -q 'ok'"]
+      interval: 15s
+      timeout: 5s
+      retries: 20

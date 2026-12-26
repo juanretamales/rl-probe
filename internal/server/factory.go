@@ -8,11 +8,13 @@ import (
 
 	"rl-probe/internal/config"
 	"rl-probe/internal/connectors"
+	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
+	"rl-probe/internal/connectors/metabase"
 	"rl-probe/internal/connectors/mlflow"
 	"rl-probe/internal/connectors/mongodb"
 	"rl-probe/internal/connectors/mysql"
@@ -299,6 +301,40 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			AccountName: target.User,
 			AccountKey:  key,
 			Container:   target.Database,
+		}), nil
+
+	case "airflow":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return airflow.NewConnector(airflow.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			User:       target.User,
+			Password:   target.Password,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "metabase":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return metabase.NewConnector(metabase.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Database:   target.Database,
+			User:       target.User,
+			Password:   target.Password,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
 		}), nil
 
 	default:

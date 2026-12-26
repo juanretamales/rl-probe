@@ -9,11 +9,13 @@ import (
 	"testing"
 
 	"rl-probe/internal/connectors"
+	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/clickhouse"
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/mcp"
+	"rl-probe/internal/connectors/metabase"
 	"rl-probe/internal/connectors/mlflow"
 	"rl-probe/internal/connectors/mongodb"
 	"rl-probe/internal/connectors/mysql"
@@ -54,6 +56,8 @@ var (
 	_ connectors.Connector = (*trino.Connector)(nil)
 	_ connectors.Connector = (*sqlite.Connector)(nil)
 	_ connectors.Connector = (*azureblob.Connector)(nil)
+	_ connectors.Connector = (*airflow.Connector)(nil)
+	_ connectors.Connector = (*metabase.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

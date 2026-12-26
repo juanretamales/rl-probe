@@ -31,6 +31,8 @@ var supportedConnectors = map[string]bool{
 	"presto":        true,
 	"sqlite":        true,
 	"azure_blob":    true,
+	"airflow":       true,
+	"metabase":      true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.
