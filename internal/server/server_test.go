@@ -40,8 +40,8 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 				Port:      443,
 			},
 			{
-				ID:        "target-dynamo-unsupported",
-				Connector: "dynamodb",
+				ID:        "target-synapse-unsupported",
+				Connector: "synapse",
 				Host:      "localhost",
 				Port:      8000,
 			},
@@ -75,7 +75,7 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 
 	expectedOmitted := []string{
 		"target-powerbi-unsupported",
-		"target-dynamo-unsupported",
+		"target-synapse-unsupported",
 		"target-tableau-unsupported",
 		"target-looker-unsupported",
 	}

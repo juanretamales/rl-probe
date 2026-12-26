@@ -122,6 +122,12 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-bq", Connector: "bigquery", SpecURL: "http://127.0.0.1:9050/bigquery/v2", ServiceName: "local-bq",
 		}
+	case "dynamodb":
+		seedDynamoDB(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-dynamo", Connector: "dynamodb", SpecURL: "http://127.0.0.1:8001",
+			User: "local", Password: "local", ServiceName: "us-east-1",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -187,6 +193,30 @@ func seedIceberg(t *testing.T) {
 		}`))
 	tblReq.Header.Set("Content-Type", "application/json")
 	if resp, err := http.DefaultClient.Do(tblReq); err == nil {
+		resp.Body.Close()
+	}
+}
+
+func seedDynamoDB(t *testing.T) {
+	t.Helper()
+	// DynamoDB Local accepts unsigned or SigV4 requests; use simple CreateTable call.
+	body := `{
+		"TableName": "rl_orders",
+		"AttributeDefinitions": [
+			{"AttributeName": "order_id", "AttributeType": "S"},
+			{"AttributeName": "created_at", "AttributeType": "N"}
+		],
+		"KeySchema": [
+			{"AttributeName": "order_id", "KeyType": "HASH"},
+			{"AttributeName": "created_at", "KeyType": "RANGE"}
+		],
+		"BillingMode": "PAY_PER_REQUEST"
+	}`
+	req, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:8001/", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/x-amz-json-1.0")
+	req.Header.Set("X-Amz-Target", "DynamoDB_20120810.CreateTable")
+	req.Header.Set("Authorization", "AWS4-HMAC-SHA256 Credential=local/20261226/us-east-1/dynamodb/aws4_request, SignedHeaders=host;x-amz-date, Signature=0000")
+	if resp, err := http.DefaultClient.Do(req); err == nil {
 		resp.Body.Close()
 	}
 }

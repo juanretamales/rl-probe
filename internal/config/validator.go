@@ -55,6 +55,7 @@ var supportedConnectors = map[string]bool{
 	"snowflake":           true,
 	"bigquery":            true,
 	"databricks":          true,
+	"dynamodb":            true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

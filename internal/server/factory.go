@@ -18,6 +18,7 @@ import (
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
 	"rl-probe/internal/connectors/ducklake"
+	"rl-probe/internal/connectors/dynamodb"
 	"rl-probe/internal/connectors/gcs"
 	"rl-probe/internal/connectors/grafana"
 	"rl-probe/internal/connectors/iceberg"
@@ -602,6 +603,22 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Host:     target.Host,
 			Catalog:  target.Database,
 			Token:    token,
+		}), nil
+
+	case "dynamodb":
+		secretKey := target.Password
+		if secretKey == "" && target.TokenEnv != "" {
+			secretKey = os.Getenv(target.TokenEnv)
+		}
+		return dynamodb.NewConnector(dynamodb.Config{
+			TargetID:  target.ID,
+			BaseURL:   target.SpecURL,
+			Host:      target.Host,
+			Port:      target.Port,
+			Region:    target.ServiceName,
+			Database:  target.Database,
+			AccessKey: target.User,
+			SecretKey: secretKey,
 		}), nil
 
 	default:

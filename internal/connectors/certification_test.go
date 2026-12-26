@@ -19,6 +19,7 @@ import (
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
 	"rl-probe/internal/connectors/ducklake"
+	"rl-probe/internal/connectors/dynamodb"
 	"rl-probe/internal/connectors/gcs"
 	"rl-probe/internal/connectors/grafana"
 	"rl-probe/internal/connectors/iceberg"
@@ -90,6 +91,7 @@ var (
 	_ connectors.Connector = (*snowflake.Connector)(nil)
 	_ connectors.Connector = (*bigquery.Connector)(nil)
 	_ connectors.Connector = (*databricks.Connector)(nil)
+	_ connectors.Connector = (*dynamodb.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

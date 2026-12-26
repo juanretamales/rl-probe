@@ -61,6 +61,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.nats.yml` | NATS JetStream (Mensajería) | `4222` (NATS), `8222` (HTTP) | Sin auth local |
 | `docker-compose.celery.yml` | Celery + Flower (Colas Python) | `5555` (HTTP Flower) | Sin auth local (broker Redis) |
 | `docker-compose.bigquery.yml` | BigQuery Emulator (GCP DW) | `9050` (HTTP) | Proyecto `local-bq` |
+| `docker-compose.dynamodb.yml` | DynamoDB Local (AWS NoSQL) | `8001` (HTTP) | In-memory, cualquier key local |
 
 ## Datasets realistas precargados
 
