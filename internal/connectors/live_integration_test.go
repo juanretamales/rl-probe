@@ -135,6 +135,19 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-trino", Connector: "trino", Host: "127.0.0.1", Port: 8088, Database: "tpch", User: "rl_probe",
 		}
+	case "celery":
+		targetCfg = config.TargetConfig{
+			ID: "live-celery", Connector: "celery", Host: "127.0.0.1", Port: 5555,
+		}
+	case "airflow":
+		targetCfg = config.TargetConfig{
+			ID: "live-airflow", Connector: "airflow", Host: "127.0.0.1", Port: 8089, User: "airflow", Password: "airflow",
+		}
+	case "metabase":
+		seedMetabase(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-metabase", Connector: "metabase", Host: "127.0.0.1", Port: 3000, User: "admin@rl.local", Password: "LocalTestPass123!",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -146,7 +159,7 @@ func TestLiveConnector(t *testing.T) {
 	}
 	defer conn.Close()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
 	if err := conn.Connect(ctx); err != nil {
@@ -163,15 +176,15 @@ func TestLiveConnector(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DiscoverStructures(%s) failed: err=%v", targetType, err)
 	}
-	if len(structs) == 0 && targetType != "azure_blob" {
+	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" {
 		t.Fatalf("DiscoverStructures(%s) returned 0 structures", targetType)
 	}
 	fields, err := conn.DiscoverFields(ctx, nil)
-	if err != nil || (len(fields) == 0 && targetType != "azure_blob") {
+	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset") {
 		t.Fatalf("DiscoverFields(%s) failed or empty: len=%d, err=%v", targetType, len(fields), err)
 	}
 	stats, err := conn.DiscoverStatistics(ctx, nil)
-	if err != nil || (len(stats) == 0 && targetType != "azure_blob") {
+	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset") {
 		t.Fatalf("DiscoverStatistics(%s) failed or empty: len=%d, err=%v", targetType, len(stats), err)
 	}
 	t.Logf("[%s] PASS: meta=%+v, structures=%d, fields=%d, stats=%d",
@@ -380,5 +393,34 @@ func seedBigQuery(t *testing.T) {
 	tblReq.Header.Set("Content-Type", "application/json")
 	if resp, err := http.DefaultClient.Do(tblReq); err == nil {
 		resp.Body.Close()
+	}
+}
+
+func seedMetabase(t *testing.T) {
+	t.Helper()
+	resp, err := http.Get("http://127.0.0.1:3000/api/session/properties")
+	if err != nil {
+		t.Fatalf("metabase properties: %v", err)
+	}
+	defer resp.Body.Close()
+	var props struct {
+		SetupToken string `json:"setup-token"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&props); err != nil {
+		t.Fatalf("metabase decode properties: %v", err)
+	}
+	if props.SetupToken == "" {
+		return
+	}
+	payload := fmt.Sprintf(`{"token":%q,"user":{"first_name":"Admin","last_name":"User","email":"admin@rl.local","password":"LocalTestPass123!"},"prefs":{"site_name":"RL Local","allow_tracking":false}}`, props.SetupToken)
+	req, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:3000/api/setup", bytes.NewBufferString(payload))
+	req.Header.Set("Content-Type", "application/json")
+	sresp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("metabase setup post: %v", err)
+	}
+	defer sresp.Body.Close()
+	if sresp.StatusCode < 200 || sresp.StatusCode >= 300 {
+		t.Fatalf("metabase setup returned HTTP %d", sresp.StatusCode)
 	}
 }

@@ -71,12 +71,6 @@ var betaConnectors = map[string]bool{
 	"powerbi":       true,
 	"tableau":       true,
 	"looker":        true,
-	"airflow":       true,
-	"metabase":      true,
-	"superset":      true,
-	"cassandra":     true,
-	"celery":        true,
-	"flower":        true,
 }
 
 // IsBetaConnector reports whether a connector is in beta (unverified live) state.
