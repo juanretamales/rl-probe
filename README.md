@@ -15,9 +15,12 @@ Su objetivo es actuar como un intermediario entre RL y los sistemas que contiene
 - Auditoría local.
 - Preparado para entornos corporativos.
 
-## Estado
+## Estado y Versionado (BETA)
 
-Proyecto activo enfocado exclusivamente en descubrimiento de metadatos (Read-Only).
+Proyecto en etapa **BETA** enfocado exclusivamente en descubrimiento de metadatos (Read-Only).
+
+- **Serie `0.2.X` (BETA):** Todos los hitos y commits importantes en `master` se etiquetan en la serie `0.2.X` mientras se completan los conectores, el roadmap y las pruebas de robustez.
+- **Lanzamiento `1.0.0` (V1):** Se liberará únicamente al finalizar todo el roadmap, completar la matriz de conectores y realizar la comparativa integral con otros catálogos (incluyendo `RL Catalog`, sitio y `rl-probe`).
 
 ## Principio Zero-Data / Zero-Trust (Sin `SELECT` de negocio)
 
@@ -42,6 +45,6 @@ Pendiente.
 
 # Changelog
 
-## 1.0.0
+## 0.2.0 (BETA)
 
-- Lanzamiento inicial.
+- Reinicio limpio del repositorio en etapa BETA (Read-Only, discovery de metadatos y conectores base).
