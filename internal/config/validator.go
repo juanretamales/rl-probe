@@ -127,7 +127,6 @@ var supportedConnectors = map[string]bool{
 // engine or local emulator; they are disabled by default unless explicitly enabled.
 var betaConnectors = map[string]bool{
 	"snowflake":     true,
-	"databricks":    true,
 	"redshift":      true,
 	"duckdb":        true,
 	"powerbi":       true,
@@ -147,7 +146,6 @@ var betaConnectors = map[string]bool{
 	"pinot":         true,
 	"dremio":        true,
 	"databend":      true,
-	"unitycatalog":  true,
 	"hive":          true,
 	"athena":        true,
 	"glue":          true,

@@ -182,6 +182,10 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-flink", Connector: "flink", Host: "127.0.0.1", Port: 8081,
 		}
+	case "databricks", "unitycatalog":
+		targetCfg = config.TargetConfig{
+			ID: "live-" + targetType, Connector: targetType, SpecURL: "http://127.0.0.1:8080",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
