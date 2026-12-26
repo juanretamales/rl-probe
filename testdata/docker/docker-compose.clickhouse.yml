@@ -13,7 +13,7 @@ services:
     volumes:
       - ./init/clickhouse:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8123/ping"]
+      test: ["CMD-SHELL", "clickhouse-client --user rl_test --password rl_test_pass --query 'SELECT 1' || exit 1"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 15

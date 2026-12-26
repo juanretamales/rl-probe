@@ -6,16 +6,13 @@ param(
 $ErrorActionPreference = "Stop"
 
 function Seed-Minio {
-    Write-Host "Seeding MinIO buckets and sample objects..." -ForegroundColor Cyan
-    docker run --rm --network host minio/mc sh -c @"
-mc alias set local http://127.0.0.1:9000 minioadmin minioadmin123 && \
-mc mb --ignore-existing local/raw-lake && \
-mc mb --ignore-existing local/curated-warehouse && \
-mc mb --ignore-existing local/ml-artifacts && \
-echo 'id,customer,amount,currency\n1,cust-01,120.50,USD\n2,cust-02,89.00,USD' | mc pipe local/raw-lake/orders/2026/01/orders.csv && \
-echo '{"event":"signup","user_id":"u-101","plan":"pro"}' | mc pipe local/raw-lake/events/signup.json && \
-echo '{"model":"churn-v2","accuracy":0.91}' | mc pipe local/ml-artifacts/models/churn-v2/metrics.json
-"@
+    Write-Host "Seeding local S3 (SeaweedFS) buckets and sample objects..." -ForegroundColor Cyan
+    foreach ($b in @("raw-lake", "curated-warehouse", "ml-artifacts")) {
+        try { Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:9000/$b" | Out-Null } catch {}
+    }
+    Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:9000/raw-lake/orders/2026/01/orders.csv" -ContentType "text/csv" -Body "id,customer,amount,currency`n1,cust-01,120.50,USD`n2,cust-02,89.00,USD" | Out-Null
+    Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:9000/raw-lake/events/signup.json" -ContentType "application/json" -Body '{"event":"signup","user_id":"u-101","plan":"pro"}' | Out-Null
+    Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:9000/ml-artifacts/models/churn-v2/metrics.json" -ContentType "application/json" -Body '{"model":"churn-v2","accuracy":0.91}' | Out-Null
 }
 
 function Seed-Redpanda {

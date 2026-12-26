@@ -38,7 +38,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 ### Alternativas locales para futuros conectores (sin nube paga)
 | Archivo | Tecnología / Emula | Puerto local | Credenciales / Acceso |
 | :--- | :--- | :--- | :--- |
-| `docker-compose.minio.yml` | MinIO (S3-compatible) | `9000` (API), `9001` (UI) | `minioadmin` / `minioadmin123` |
+| `docker-compose.minio.yml` | SeaweedFS (S3-compatible) | `9000` (API S3) | Sin auth local |
 | `docker-compose.clickhouse.yml` | ClickHouse (OLAP / DW) | `8123` (HTTP), `9009` (Native) | `rl_test` / `rl_test_pass` (DB: `rl_sample`) |
 | `docker-compose.redpanda.yml` | Redpanda (Kafka-compatible) | `19092` (Kafka), `18081` (Schema Registry) | Sin auth local |
 | `docker-compose.qdrant.yml` | Qdrant (Vector DB / RAG) | `6333` (HTTP), `6334` (gRPC) | Sin auth local |

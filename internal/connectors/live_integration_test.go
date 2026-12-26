@@ -1,0 +1,101 @@
+package connectors_test
+
+import (
+	"context"
+	"os"
+	"testing"
+	"time"
+
+	"rl-probe/internal/config"
+	"rl-probe/internal/server"
+)
+
+// TestLiveConnector runs real integration checks against a running local Docker container
+// when RL_LIVE_CONNECTOR is set (e.g., redis, postgres, s3, qdrant, clickhouse, azure_blob, kafka, opensearch).
+func TestLiveConnector(t *testing.T) {
+	targetType := os.Getenv("RL_LIVE_CONNECTOR")
+	if targetType == "" {
+		t.Skip("set RL_LIVE_CONNECTOR to run live Docker integration test")
+	}
+
+	var targetCfg config.TargetConfig
+	switch targetType {
+	case "redis":
+		targetCfg = config.TargetConfig{
+			ID: "live-redis", Connector: "redis", Host: "127.0.0.1", Port: 6379,
+		}
+	case "postgres", "postgresql":
+		targetCfg = config.TargetConfig{
+			ID: "live-pg", Connector: "postgresql", Host: "127.0.0.1", Port: 5432,
+			Database: "rl_sample", User: "rl_test", Password: "rl_test_pass",
+		}
+	case "s3":
+		targetCfg = config.TargetConfig{
+			ID: "live-s3", Connector: "s3", SpecURL: "http://127.0.0.1:9000", ServiceName: "us-east-1",
+		}
+	case "qdrant":
+		targetCfg = config.TargetConfig{
+			ID: "live-qdrant", Connector: "qdrant", Host: "127.0.0.1", Port: 6333,
+		}
+	case "clickhouse":
+		targetCfg = config.TargetConfig{
+			ID: "live-ch", Connector: "clickhouse", Host: "127.0.0.1", Port: 8123,
+			Database: "rl_sample", User: "rl_test", Password: "rl_test_pass",
+		}
+	case "azure_blob":
+		targetCfg = config.TargetConfig{
+			ID: "live-az", Connector: "azure_blob",
+			SpecURL:  "http://127.0.0.1:10000/devstoreaccount1",
+			User:     "devstoreaccount1",
+			Password: "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==",
+		}
+	case "kafka":
+		targetCfg = config.TargetConfig{
+			ID: "live-kafka", Connector: "kafka", Host: "127.0.0.1", Port: 19092, Database: "redpanda-local",
+		}
+	case "opensearch":
+		targetCfg = config.TargetConfig{
+			ID: "live-os", Connector: "opensearch", Host: "127.0.0.1", Port: 9200,
+		}
+	default:
+		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
+	}
+
+	factory := server.NewConnectorFactory()
+	conn, err := factory.Create(targetCfg)
+	if err != nil {
+		t.Fatalf("factory.Create(%s) failed: %v", targetType, err)
+	}
+	defer conn.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	if err := conn.Connect(ctx); err != nil {
+		t.Fatalf("Connect(%s) failed: %v", targetType, err)
+	}
+	if err := conn.Ping(ctx); err != nil {
+		t.Fatalf("Ping(%s) failed: %v", targetType, err)
+	}
+	meta, err := conn.DiscoverMetadata(ctx)
+	if err != nil || meta == nil || meta.Name == "" {
+		t.Fatalf("DiscoverMetadata(%s) failed: meta=%+v, err=%v", targetType, meta, err)
+	}
+	structs, err := conn.DiscoverStructures(ctx, nil)
+	if err != nil {
+		t.Fatalf("DiscoverStructures(%s) failed: err=%v", targetType, err)
+	}
+	if len(structs) == 0 && targetType != "azure_blob" {
+		t.Fatalf("DiscoverStructures(%s) returned 0 structures", targetType)
+	}
+	fields, err := conn.DiscoverFields(ctx, nil)
+	if err != nil || (len(fields) == 0 && targetType != "azure_blob") {
+		t.Fatalf("DiscoverFields(%s) failed or empty: len=%d, err=%v", targetType, len(fields), err)
+	}
+	stats, err := conn.DiscoverStatistics(ctx, nil)
+	if err != nil || (len(stats) == 0 && targetType != "azure_blob") {
+		t.Fatalf("DiscoverStatistics(%s) failed or empty: len=%d, err=%v", targetType, len(stats), err)
+	}
+	t.Logf("[%s] PASS: meta=%+v, structures=%d, fields=%d, stats=%d",
+		targetType, meta, len(structs), len(fields), len(stats))
+}
