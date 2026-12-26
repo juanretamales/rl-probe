@@ -148,6 +148,40 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-metabase", Connector: "metabase", Host: "127.0.0.1", Port: 3000, User: "admin@rl.local", Password: "LocalTestPass123!",
 		}
+	case "loki":
+		seedLoki(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-loki", Connector: "loki", Host: "127.0.0.1", Port: 3100,
+		}
+	case "jaeger":
+		seedJaeger(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-jaeger", Connector: "jaeger", Host: "127.0.0.1", Port: 16686,
+		}
+	case "alertmanager":
+		seedAlertmanager(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-alertmanager", Connector: "alertmanager", Host: "127.0.0.1", Port: 9093,
+		}
+	case "influxdb":
+		t.Setenv("RL_INFLUX_TOKEN", "rl-local-influx-token")
+		targetCfg = config.TargetConfig{
+			ID: "live-influxdb", Connector: "influxdb", Host: "127.0.0.1", Port: 8086, TokenEnv: "RL_INFLUX_TOKEN",
+		}
+	case "questdb":
+		seedQuestDB(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-questdb", Connector: "questdb", Host: "127.0.0.1", Port: 9000,
+		}
+	case "solr":
+		seedSolr(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-solr", Connector: "solr", Host: "127.0.0.1", Port: 8983,
+		}
+	case "flink":
+		targetCfg = config.TargetConfig{
+			ID: "live-flink", Connector: "flink", Host: "127.0.0.1", Port: 8081,
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -176,15 +210,15 @@ func TestLiveConnector(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DiscoverStructures(%s) failed: err=%v", targetType, err)
 	}
-	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" {
+	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" {
 		t.Fatalf("DiscoverStructures(%s) returned 0 structures", targetType)
 	}
 	fields, err := conn.DiscoverFields(ctx, nil)
-	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset") {
+	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink") {
 		t.Fatalf("DiscoverFields(%s) failed or empty: len=%d, err=%v", targetType, len(fields), err)
 	}
 	stats, err := conn.DiscoverStatistics(ctx, nil)
-	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset") {
+	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink") {
 		t.Fatalf("DiscoverStatistics(%s) failed or empty: len=%d, err=%v", targetType, len(stats), err)
 	}
 	t.Logf("[%s] PASS: meta=%+v, structures=%d, fields=%d, stats=%d",
@@ -422,5 +456,57 @@ func seedMetabase(t *testing.T) {
 	defer sresp.Body.Close()
 	if sresp.StatusCode < 200 || sresp.StatusCode >= 300 {
 		t.Fatalf("metabase setup returned HTTP %d", sresp.StatusCode)
+	}
+}
+
+func seedLoki(t *testing.T) {
+	t.Helper()
+	ts := fmt.Sprintf("%d", time.Now().UnixNano())
+	payload := fmt.Sprintf(`{"streams":[{"stream":{"job":"rl-probe-test","level":"info"},"values":[[%q,"hello from rl-probe"]]}]}`, ts)
+	req, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:3100/loki/api/v1/push", bytes.NewBufferString(payload))
+	req.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(req); err == nil {
+		resp.Body.Close()
+	}
+	time.Sleep(500 * time.Millisecond)
+}
+
+func seedJaeger(t *testing.T) {
+	t.Helper()
+	ts := time.Now().UnixMicro()
+	payload := fmt.Sprintf(`[{"traceId":"0123456789abcdef0123456789abcdef","id":"0123456789abcdef","name":"GET /catalog","timestamp":%d,"duration":1500,"localEndpoint":{"serviceName":"rl-catalog-api"}}]`, ts)
+	req, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:9411/api/v2/spans", bytes.NewBufferString(payload))
+	req.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(req); err == nil {
+		resp.Body.Close()
+	}
+	time.Sleep(500 * time.Millisecond)
+}
+
+func seedAlertmanager(t *testing.T) {
+	t.Helper()
+	payload := `[{"labels":{"alertname":"HighLatency","severity":"warning"}}]`
+	req, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:9093/api/v2/alerts", bytes.NewBufferString(payload))
+	req.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(req); err == nil {
+		resp.Body.Close()
+	}
+}
+
+func seedQuestDB(t *testing.T) {
+	t.Helper()
+	resp, err := http.Get("http://127.0.0.1:9000/exec?query=CREATE+TABLE+IF+NOT+EXISTS+trips+(ts+TIMESTAMP,+fare+DOUBLE)+TIMESTAMP(ts)")
+	if err == nil {
+		resp.Body.Close()
+	}
+}
+
+func seedSolr(t *testing.T) {
+	t.Helper()
+	payload := `{"add-field":{"name":"title","type":"text_general","stored":true}}`
+	req, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:8983/solr/rl_core/schema", bytes.NewBufferString(payload))
+	req.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(req); err == nil {
+		resp.Body.Close()
 	}
 }

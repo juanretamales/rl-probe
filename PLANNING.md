@@ -1188,3 +1188,13 @@ Seguimiento de las 13 decisiones originales de diseño frente al estado real imp
 - Suite automatizada de pruebas unitarias, de contrato y de seguridad en `internal/api`, `internal/archive`, `internal/audit`, `internal/auth`, `internal/config`, `internal/connectors/{mongodb,mysql,oracle,postgresql,sqlserver}`, `internal/observability`, `internal/policy` e `internal/server` (verificable con `go vet ./...` y `go test ./...`).
 
 Las decisiones marcadas como `[Pendiente]` o `[Parcial / En evolución]` siguen abiertas y no deben asumirse como cerradas sin actualización explícita de este documento.
+
+---
+
+### Expansión del Catálogo de Conectores Read-Only V1 — `[En progreso — BETA]`
+Para ofrecer una cobertura amplia de metadatos Read-Only en RL Catalog, se incorporan de forma incremental conectores modulares por familia tecnológica (manteniendo el contrato común `connectors.Connector`, cero ejecución de SQL/comandos mutantes y estado `beta` por defecto hasta su verificación en vivo contra Docker o emulador local):
+
+- **Observabilidad y Telemetría:** `loki`, `tempo`, `jaeger`, `alertmanager`, `graphite`, `influxdb`, `mimir`, `pyroscope`.
+- **Bases de datos y Warehouses:** `cockroach`, `timescale`, `greenplum`, `doris`, `starrocks`, `singlestore`, `druid`, `pinot`, `questdb`, `dremio`, `databend`, `unitycatalog`, `hive`, `athena`, `glue`, `db2`, `teradata`, `vertica`, `exasol`, `saphana`, `couchbase`, `bigtable`, `salesforce`.
+- **BI y Dashboards:** `redash`, `lightdash`, `rill`, `qliksense`, `qlikcloud`, `quicksight`, `mode`, `domo`, `microstrategy`, `sigma`, `hex`, `omni`, `ssrs`.
+- **Pipelines, Search, Messaging, Metadata, ML y Drives:** `dagster`, `airbyte`, `nifi`, `flink`, `kafkaconnect`, `openlineage`, `fivetran`, `dbtcloud`, `solr`, `kinesis`, `pubsub`, `atlas`, `amundsen`, `purview`, `alation`, `sagemaker`, `sftp`, `googledrive`.

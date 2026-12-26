@@ -10,23 +10,38 @@ import (
 	"rl-probe/internal/config"
 	"rl-probe/internal/connectors"
 	"rl-probe/internal/connectors/airflow"
+	"rl-probe/internal/connectors/alertmanager"
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/bigquery"
 	"rl-probe/internal/connectors/cassandra"
+	"rl-probe/internal/connectors/cataloghttp"
 	"rl-probe/internal/connectors/celery"
 	"rl-probe/internal/connectors/clickhouse"
+	"rl-probe/internal/connectors/couchbase"
+	"rl-probe/internal/connectors/dagster"
+	"rl-probe/internal/connectors/databend"
 	"rl-probe/internal/connectors/databricks"
 	"rl-probe/internal/connectors/dbt"
+	"rl-probe/internal/connectors/dremio"
+	"rl-probe/internal/connectors/druid"
 	"rl-probe/internal/connectors/duckdb"
 	"rl-probe/internal/connectors/ducklake"
 	"rl-probe/internal/connectors/dynamodb"
+	"rl-probe/internal/connectors/flink"
 	"rl-probe/internal/connectors/gcs"
 	"rl-probe/internal/connectors/grafana"
+	"rl-probe/internal/connectors/graphite"
 	"rl-probe/internal/connectors/iceberg"
+	"rl-probe/internal/connectors/influxdb"
+	"rl-probe/internal/connectors/jaeger"
 	"rl-probe/internal/connectors/kafka"
+	"rl-probe/internal/connectors/kafkaconnect"
+	"rl-probe/internal/connectors/lightdash"
+	"rl-probe/internal/connectors/loki"
 	"rl-probe/internal/connectors/looker"
 	"rl-probe/internal/connectors/mcp"
 	"rl-probe/internal/connectors/metabase"
+	"rl-probe/internal/connectors/mimir"
 	"rl-probe/internal/connectors/mlflow"
 	"rl-probe/internal/connectors/mongodb"
 	"rl-probe/internal/connectors/mysql"
@@ -34,21 +49,30 @@ import (
 	"rl-probe/internal/connectors/neo4j"
 	"rl-probe/internal/connectors/ollama"
 	"rl-probe/internal/connectors/openapi"
+	"rl-probe/internal/connectors/openlineage"
 	"rl-probe/internal/connectors/opensearch"
 	"rl-probe/internal/connectors/oracle"
+	"rl-probe/internal/connectors/pinot"
 	"rl-probe/internal/connectors/postgresql"
 	"rl-probe/internal/connectors/powerbi"
 	"rl-probe/internal/connectors/prefect"
 	"rl-probe/internal/connectors/prometheus"
+	"rl-probe/internal/connectors/pyroscope"
 	"rl-probe/internal/connectors/qdrant"
+	"rl-probe/internal/connectors/questdb"
 	"rl-probe/internal/connectors/rabbitmq"
+	"rl-probe/internal/connectors/redash"
 	"rl-probe/internal/connectors/redis"
+	"rl-probe/internal/connectors/restutil"
 	"rl-probe/internal/connectors/s3"
+	"rl-probe/internal/connectors/salesforce"
 	"rl-probe/internal/connectors/snowflake"
+	"rl-probe/internal/connectors/solr"
 	"rl-probe/internal/connectors/sqlite"
 	"rl-probe/internal/connectors/sqlserver"
 	"rl-probe/internal/connectors/superset"
 	"rl-probe/internal/connectors/tableau"
+	"rl-probe/internal/connectors/tempo"
 	"rl-probe/internal/connectors/trino"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -85,12 +109,20 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 		return nil, fmt.Errorf("connector %q is in BETA (not live-verified) and disabled by default; set probe.enable_beta_connectors=true or RL_ENABLE_BETA_CONNECTORS=true to enable", target.Connector)
 	}
 	switch target.Connector {
-	case "postgresql":
-		connStr := fmt.Sprintf("host=%s port=%d dbname=%s user=%s password=%s sslmode=disable", 
-			target.Host, target.Port, target.Database, target.User, target.Password)
+	case "postgresql", "cockroach", "timescale", "greenplum":
+		port := target.Port
+		if port <= 0 {
+			if target.Connector == "cockroach" {
+				port = 26257
+			} else {
+				port = 5432
+			}
+		}
+		connStr := fmt.Sprintf("host=%s port=%d dbname=%s user=%s password=%s sslmode=disable",
+			target.Host, port, target.Database, target.User, target.Password)
 		db, err := sql.Open("postgres", connStr)
 		if err != nil {
-			return nil, fmt.Errorf("failed to open postgres connection: %w", err)
+			return nil, fmt.Errorf("failed to open %s connection: %w", target.Connector, err)
 		}
 		return postgresql.NewConnector(db), nil
 
@@ -107,12 +139,20 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 		}
 		return postgresql.NewConnector(db), nil
 
-	case "mysql", "mariadb":
-		connStr := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?parseTime=true", 
-			target.User, target.Password, target.Host, target.Port, target.Database)
+	case "mysql", "mariadb", "doris", "starrocks", "singlestore":
+		port := target.Port
+		if port <= 0 {
+			if target.Connector == "doris" || target.Connector == "starrocks" {
+				port = 9030
+			} else {
+				port = 3306
+			}
+		}
+		connStr := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?parseTime=true",
+			target.User, target.Password, target.Host, port, target.Database)
 		db, err := sql.Open("mysql", connStr)
 		if err != nil {
-			return nil, fmt.Errorf("failed to open mysql connection: %w", err)
+			return nil, fmt.Errorf("failed to open %s connection: %w", target.Connector, err)
 		}
 		return mysql.NewConnector(db), nil
 
@@ -617,7 +657,7 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Token:     token,
 		}), nil
 
-	case "databricks":
+	case "databricks", "unitycatalog":
 		var token string
 		if target.TokenEnv != "" {
 			token = os.Getenv(target.TokenEnv)
@@ -686,7 +726,186 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Token:    token,
 		}), nil
 
+	case "loki":
+		return loki.NewConnector(loki.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, TenantID: target.ServiceName, Auth: targetAuth(target),
+		}), nil
+
+	case "tempo":
+		return tempo.NewConnector(tempo.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, TenantID: target.ServiceName, Auth: targetAuth(target),
+		}), nil
+
+	case "jaeger":
+		return jaeger.NewConnector(jaeger.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "alertmanager":
+		return alertmanager.NewConnector(alertmanager.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "graphite":
+		return graphite.NewConnector(graphite.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "influxdb":
+		return influxdb.NewConnector(influxdb.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "mimir":
+		return mimir.NewConnector(mimir.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, TenantID: target.ServiceName, Auth: targetAuth(target),
+		}), nil
+
+	case "pyroscope":
+		return pyroscope.NewConnector(pyroscope.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, TenantID: target.ServiceName, Auth: targetAuth(target),
+		}), nil
+
+	case "druid":
+		return druid.NewConnector(druid.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "pinot":
+		return pinot.NewConnector(pinot.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "questdb":
+		return questdb.NewConnector(questdb.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "dremio":
+		return dremio.NewConnector(dremio.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "databend":
+		return databend.NewConnector(databend.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "couchbase":
+		return couchbase.NewConnector(couchbase.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "salesforce":
+		return salesforce.NewConnector(salesforce.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "athena", "glue", "hive", "db2", "teradata", "vertica", "exasol", "saphana", "bigtable":
+		return cataloghttp.NewConnector(cataloghttp.Config{
+			TargetID: target.ID, EngineName: target.Connector, DefaultPort: 8080,
+			BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "redash":
+		return redash.NewConnector(redash.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "lightdash":
+		return lightdash.NewConnector(lightdash.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "rill", "qliksense", "qlikcloud", "quicksight", "mode", "domo", "microstrategy", "sigma", "hex", "omni", "ssrs":
+		defPort := 443
+		if target.Connector == "rill" {
+			defPort = 9009
+		} else if target.Connector == "ssrs" {
+			defPort = 80
+		}
+		return cataloghttp.NewConnector(cataloghttp.Config{
+			TargetID: target.ID, EngineName: target.Connector, DefaultPort: defPort,
+			BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "dagster":
+		return dagster.NewConnector(dagster.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "flink":
+		return flink.NewConnector(flink.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "kafkaconnect":
+		return kafkaconnect.NewConnector(kafkaconnect.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "solr":
+		return solr.NewConnector(solr.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "openlineage":
+		return openlineage.NewConnector(openlineage.Config{
+			TargetID: target.ID, BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
+	case "airbyte", "nifi", "fivetran", "dbtcloud", "kinesis", "pubsub", "atlas", "amundsen", "purview", "alation", "sagemaker", "sftp", "googledrive":
+		ports := map[string]int{
+			"airbyte": 8000, "nifi": 8080, "atlas": 21000, "amundsen": 5000,
+		}
+		defPort := ports[target.Connector]
+		if defPort == 0 {
+			defPort = 443
+		}
+		return cataloghttp.NewConnector(cataloghttp.Config{
+			TargetID: target.ID, EngineName: target.Connector, DefaultPort: defPort,
+			BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
+			Database: target.Database, Auth: targetAuth(target),
+		}), nil
+
 	default:
 		return nil, fmt.Errorf("unsupported connector type: %s", target.Connector)
+	}
+}
+
+func targetAuth(target config.TargetConfig) restutil.AuthConfig {
+	var token string
+	if target.TokenEnv != "" {
+		token = os.Getenv(target.TokenEnv)
+	}
+	return restutil.AuthConfig{
+		User:       target.User,
+		Password:   target.Password,
+		AuthHeader: target.AuthHeader,
+		Token:      token,
 	}
 }
