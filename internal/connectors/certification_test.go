@@ -39,6 +39,7 @@ import (
 	"rl-probe/internal/connectors/rabbitmq"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
+	"rl-probe/internal/connectors/snowflake"
 	"rl-probe/internal/connectors/sqlite"
 	"rl-probe/internal/connectors/sqlserver"
 	"rl-probe/internal/connectors/superset"
@@ -84,6 +85,7 @@ var (
 	_ connectors.Connector = (*rabbitmq.Connector)(nil)
 	_ connectors.Connector = (*nats.Connector)(nil)
 	_ connectors.Connector = (*celery.Connector)(nil)
+	_ connectors.Connector = (*snowflake.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

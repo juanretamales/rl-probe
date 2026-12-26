@@ -38,6 +38,7 @@ import (
 	"rl-probe/internal/connectors/rabbitmq"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/s3"
+	"rl-probe/internal/connectors/snowflake"
 	"rl-probe/internal/connectors/sqlite"
 	"rl-probe/internal/connectors/sqlserver"
 	"rl-probe/internal/connectors/superset"
@@ -537,6 +538,21 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Password:   target.Password,
 			AuthHeader: target.AuthHeader,
 			Token:      token,
+		}), nil
+
+	case "snowflake":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return snowflake.NewConnector(snowflake.Config{
+			TargetID:  target.ID,
+			BaseURL:   target.SpecURL,
+			Host:      target.Host,
+			Database:  target.Database,
+			Warehouse: target.ServiceName,
+			Role:      target.User,
+			Token:     token,
 		}), nil
 
 	default:

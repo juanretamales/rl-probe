@@ -34,8 +34,8 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 				Password:  "testpass",
 			},
 			{
-				ID:        "target-snowflake-unsupported",
-				Connector: "snowflake",
+				ID:        "target-powerbi-unsupported",
+				Connector: "powerbi",
 				Host:      "localhost",
 				Port:      443,
 			},
@@ -74,7 +74,7 @@ func TestNewServer_OmitUnsupportedTargets(t *testing.T) {
 	}
 
 	expectedOmitted := []string{
-		"target-snowflake-unsupported",
+		"target-powerbi-unsupported",
 		"target-dynamo-unsupported",
 		"target-redshift-unsupported",
 		"target-bigquery-unsupported",

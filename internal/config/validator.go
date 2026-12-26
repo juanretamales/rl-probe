@@ -51,6 +51,7 @@ var supportedConnectors = map[string]bool{
 	"nats":                true,
 	"celery":              true,
 	"flower":              true,
+	"snowflake":           true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.
