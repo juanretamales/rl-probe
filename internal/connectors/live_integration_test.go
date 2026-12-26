@@ -84,6 +84,11 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-exporter", Connector: "exporter", Host: "127.0.0.1", Port: 9100,
 		}
+	case "gcs":
+		seedGCS(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-gcs", Connector: "gcs", Host: "127.0.0.1", Port: 4443,
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -149,6 +154,22 @@ func seedIceberg(t *testing.T) {
 		}`))
 	tblReq.Header.Set("Content-Type", "application/json")
 	if resp, err := http.DefaultClient.Do(tblReq); err == nil {
+		resp.Body.Close()
+	}
+}
+
+func seedGCS(t *testing.T) {
+	t.Helper()
+	bReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:4443/storage/v1/b?project=local",
+		bytes.NewBufferString(`{"name":"raw-gcs"}`))
+	bReq.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(bReq); err == nil {
+		resp.Body.Close()
+	}
+	oReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:4443/upload/storage/v1/b/raw-gcs/o?uploadType=media&name=sales/orders.csv",
+		bytes.NewBufferString("id,amount\n1,99.50\n"))
+	oReq.Header.Set("Content-Type", "text/csv")
+	if resp, err := http.DefaultClient.Do(oReq); err == nil {
 		resp.Body.Close()
 	}
 }

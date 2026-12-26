@@ -14,6 +14,7 @@ import (
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
 	"rl-probe/internal/connectors/ducklake"
+	"rl-probe/internal/connectors/gcs"
 	"rl-probe/internal/connectors/grafana"
 	"rl-probe/internal/connectors/iceberg"
 	"rl-probe/internal/connectors/kafka"
@@ -455,6 +456,22 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Database:   target.Database,
 			User:       target.User,
 			Password:   target.Password,
+			AuthHeader: target.AuthHeader,
+			Token:      token,
+		}), nil
+
+	case "gcs":
+		var token string
+		if target.TokenEnv != "" {
+			token = os.Getenv(target.TokenEnv)
+		}
+		return gcs.NewConnector(gcs.Config{
+			TargetID:   target.ID,
+			BaseURL:    target.SpecURL,
+			Host:       target.Host,
+			Port:       target.Port,
+			Project:    target.ServiceName,
+			Bucket:     target.Database,
 			AuthHeader: target.AuthHeader,
 			Token:      token,
 		}), nil

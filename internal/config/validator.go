@@ -42,6 +42,7 @@ var supportedConnectors = map[string]bool{
 	"prometheus":          true,
 	"exporter":            true,
 	"prometheus_exporter": true,
+	"gcs":                 true,
 }
 
 // Validate checks the configuration for any missing or invalid required fields.

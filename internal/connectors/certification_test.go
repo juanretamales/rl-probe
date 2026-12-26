@@ -15,6 +15,7 @@ import (
 	"rl-probe/internal/connectors/dbt"
 	"rl-probe/internal/connectors/duckdb"
 	"rl-probe/internal/connectors/ducklake"
+	"rl-probe/internal/connectors/gcs"
 	"rl-probe/internal/connectors/grafana"
 	"rl-probe/internal/connectors/iceberg"
 	"rl-probe/internal/connectors/kafka"
@@ -72,6 +73,7 @@ var (
 	_ connectors.Connector = (*superset.Connector)(nil)
 	_ connectors.Connector = (*grafana.Connector)(nil)
 	_ connectors.Connector = (*prometheus.Connector)(nil)
+	_ connectors.Connector = (*gcs.Connector)(nil)
 )
 
 func TestScopeFilter_ParseAndEmptyIntersection(t *testing.T) {

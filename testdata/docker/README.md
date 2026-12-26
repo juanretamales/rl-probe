@@ -53,6 +53,7 @@ docker compose -f testdata/docker/docker-compose.postgres.yml down -v
 | `docker-compose.superset.yml` | Apache Superset (BI / Datasets / Dashboards) | `8087` (HTTP) | `admin` / `admin` |
 | `docker-compose.grafana.yml` | Grafana (Observabilidad / Dashboards) | `3001` (HTTP) | `admin` / `admin` |
 | `docker-compose.prometheus.yml` | Prometheus + Node Exporter | `9090` (Prom), `9100` (Exporter) | Sin auth local |
+| `docker-compose.gcs.yml` | Fake GCS Server (Google Cloud Storage) | `4443` (HTTP) | Sin auth local |
 
 ## Datasets realistas precargados
 
