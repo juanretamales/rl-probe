@@ -1,0 +1,15 @@
+services:
+  greenplum:
+    image: woblerr/greenplum:6.27.1
+    container_name: rl-local-greenplum
+    hostname: gpdbsne
+    environment:
+      GREENPLUM_PASSWORD: gparray
+      GREENPLUM_DEPLOYMENT: singlenode
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "su - gpadmin -c \"psql -h 127.0.0.1 -p 5432 -U gpadmin -d postgres -c 'SELECT 1'\" >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30

@@ -171,7 +171,7 @@ func (c *Connector) DiscoverFields(ctx context.Context, effectiveScope map[strin
 			   AND con.contype = 'f'
 			LEFT JOIN pg_attribute ref_att
 				ON ref_att.attrelid = con.confrelid
-			   AND ref_att.attnum = con.confkey[array_position(con.conkey, a.attnum)]
+			   AND ref_att.attnum = (SELECT con.confkey[i] FROM generate_subscripts(con.conkey, 1) AS i WHERE con.conkey[i] = a.attnum LIMIT 1)
 			   AND con.contype = 'f'
 			WHERE con.conrelid = pgc.oid
 			  AND con.contype IN ('p', 'f')

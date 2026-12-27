@@ -1,0 +1,11 @@
+services:
+  atlas:
+    image: sburn/apache-atlas:latest
+    container_name: rl-local-atlas
+    ports:
+      - "127.0.0.1:21000:21000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf -u admin:admin http://localhost:21000/api/atlas/admin/version >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 35

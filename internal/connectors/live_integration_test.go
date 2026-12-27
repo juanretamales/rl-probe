@@ -342,6 +342,31 @@ func TestLiveConnector(t *testing.T) {
 			ID: "live-sagemaker", Connector: "sagemaker", Host: "127.0.0.1", Port: 5000,
 			ServiceName: "us-east-1", User: "test", Password: "test",
 		}
+	case "doris":
+		targetCfg = config.TargetConfig{
+			ID: "live-doris", Connector: "doris", Host: "127.0.0.1", Port: 9030,
+			Database: "rl_sample", User: "root",
+		}
+	case "vertica":
+		targetCfg = config.TargetConfig{
+			ID: "live-vertica", Connector: "vertica", Host: "127.0.0.1", Port: 5433,
+			Database: "VMart", User: "dbadmin",
+		}
+	case "atlas":
+		targetCfg = config.TargetConfig{
+			ID: "live-atlas", Connector: "atlas", Host: "127.0.0.1", Port: 21000,
+			User: "admin", Password: "admin",
+		}
+	case "greenplum":
+		targetCfg = config.TargetConfig{
+			ID: "live-greenplum", Connector: "greenplum", Host: "127.0.0.1", Port: 5432,
+			Database: "postgres", User: "gpadmin", Password: "gparray",
+		}
+	case "amundsen":
+		seedAmundsen(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-amundsen", Connector: "amundsen", Host: "127.0.0.1", Port: 5002,
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -897,4 +922,40 @@ func seedSageMaker(t *testing.T) {
 	t.Helper()
 	postMotoAWS(t, "SageMaker.CreateModel", `{"ModelName":"churn-xgb","ExecutionRoleArn":"arn:aws:iam::123456789012:role/sm-role","PrimaryContainer":{"Image":"123456789012.dkr.ecr.us-east-1.amazonaws.com/xgb:latest"}}`)
 	postMotoAWS(t, "SageMaker.CreateFeatureGroup", `{"FeatureGroupName":"user-features","RecordIdentifierFeatureName":"user_id","EventTimeFeatureName":"event_time","FeatureDefinitions":[{"FeatureName":"user_id","FeatureType":"Integral"},{"FeatureName":"event_time","FeatureType":"String"}],"OfflineStoreConfig":{"S3StorageConfig":{"S3Uri":"s3://test-bucket/offline"}}}`)
+}
+
+func seedAmundsen(t *testing.T) {
+	t.Helper()
+	cypher := `MERGE (db:Database {key:'database://postgres', name:'postgres'})
+MERGE (cl:Cluster {key:'postgres://gold', name:'gold'})
+MERGE (sc:Schema {key:'postgres://gold.public', name:'public'})
+MERGE (tbl:Table {key:'postgres://gold.public/orders', name:'orders'})
+SET tbl.popular_score = 100
+MERGE (c1:Column {key:'postgres://gold.public/orders/id', name:'id', col_type:'bigint', sort_order:0})
+MERGE (c2:Column {key:'postgres://gold.public/orders/total', name:'total', col_type:'double', sort_order:1})
+MERGE (db)-[:CLUSTER]->(cl)-[:SCHEMA]->(sc)-[:TABLE]->(tbl)
+MERGE (tbl)-[:COLUMN]->(c1)
+MERGE (tbl)-[:COLUMN]->(c2)
+WITH tbl
+UNWIND range(1, 12) AS i
+MERGE (u:User {key:'user' + toString(i) + '@example.com', email:'user' + toString(i) + '@example.com'})
+MERGE (tbl)-[:READ_BY {read_count: 100}]->(u)`
+	payload, _ := json.Marshal(map[string]any{
+		"statements": []map[string]any{{"statement": cypher}},
+	})
+	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:7474/db/neo4j/tx/commit", bytes.NewReader(payload))
+	if err != nil {
+		t.Fatalf("amundsen seed req: %v", err)
+	}
+	req.SetBasicAuth("neo4j", "test")
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	if err != nil {
+		t.Fatalf("amundsen seed do: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		b, _ := io.ReadAll(resp.Body)
+		t.Fatalf("amundsen neo4j HTTP %d: %s", resp.StatusCode, string(b))
+	}
 }

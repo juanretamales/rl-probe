@@ -11,7 +11,9 @@ import (
 	"rl-probe/internal/connectors"
 	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/alertmanager"
+	"rl-probe/internal/connectors/amundsen"
 	"rl-probe/internal/connectors/athena"
+	"rl-probe/internal/connectors/atlas"
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/bigquery"
 	"rl-probe/internal/connectors/bigtable"
@@ -84,6 +86,7 @@ import (
 	"rl-probe/internal/connectors/tableau"
 	"rl-probe/internal/connectors/tempo"
 	"rl-probe/internal/connectors/trino"
+	"rl-probe/internal/connectors/vertica"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -887,7 +890,17 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			SecretKey: target.Password,
 		}), nil
 
-	case "db2", "teradata", "vertica", "exasol", "saphana":
+	case "vertica":
+		return vertica.NewConnector(vertica.Config{
+			TargetID: target.ID,
+			Host:     target.Host,
+			Port:     target.Port,
+			Database: target.Database,
+			User:     target.User,
+			Password: target.Password,
+		}), nil
+
+	case "db2", "teradata", "exasol", "saphana":
 		return cataloghttp.NewConnector(cataloghttp.Config{
 			TargetID: target.ID, EngineName: target.Connector, DefaultPort: 8080,
 			BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
@@ -1010,9 +1023,28 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			SecretKey: target.Password,
 		}), nil
 
-	case "airbyte", "fivetran", "dbtcloud", "atlas", "amundsen", "purview", "alation", "googledrive":
+	case "atlas":
+		return atlas.NewConnector(atlas.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Port:     target.Port,
+			TypeName: target.Database,
+			Auth:     targetAuth(target),
+		}), nil
+
+	case "amundsen":
+		return amundsen.NewConnector(amundsen.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Port:     target.Port,
+			Auth:     targetAuth(target),
+		}), nil
+
+	case "airbyte", "fivetran", "dbtcloud", "purview", "alation", "googledrive":
 		ports := map[string]int{
-			"airbyte": 8000, "atlas": 21000, "amundsen": 5000,
+			"airbyte": 8000,
 		}
 		defPort := ports[target.Connector]
 		if defPort == 0 {
