@@ -238,6 +238,22 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-duckdb", Connector: "duckdb", SpecFile: dbPath, Database: "rl_sample",
 		}
+	case "starrocks":
+		targetCfg = config.TargetConfig{
+			ID: "live-starrocks", Connector: "starrocks", Host: "127.0.0.1", Port: 9030,
+			Database: "rl_sample", User: "root",
+		}
+	case "pinot":
+		targetCfg = config.TargetConfig{
+			ID: "live-pinot", Connector: "pinot", Host: "127.0.0.1", Port: 9000,
+		}
+	case "dremio":
+		tok := seedDremio(t)
+		t.Setenv("RL_DREMIO_TOKEN", "_dremio"+tok)
+		targetCfg = config.TargetConfig{
+			ID: "live-dremio", Connector: "dremio", Host: "127.0.0.1", Port: 9047,
+			AuthHeader: "Authorization", TokenEnv: "RL_DREMIO_TOKEN",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -266,15 +282,15 @@ func TestLiveConnector(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DiscoverStructures(%s) failed: err=%v", targetType, err)
 	}
-	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" {
+	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio" {
 		t.Fatalf("DiscoverStructures(%s) returned 0 structures", targetType)
 	}
 	fields, err := conn.DiscoverFields(ctx, nil)
-	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "tempo" && targetType != "kafkaconnect") {
+	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "tempo" && targetType != "kafkaconnect" && targetType != "dremio") {
 		t.Fatalf("DiscoverFields(%s) failed or empty: len=%d, err=%v", targetType, len(fields), err)
 	}
 	stats, err := conn.DiscoverStatistics(ctx, nil)
-	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect") {
+	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio") {
 		t.Fatalf("DiscoverStatistics(%s) failed or empty: len=%d, err=%v", targetType, len(stats), err)
 	}
 	t.Logf("[%s] PASS: meta=%+v, structures=%d, fields=%d, stats=%d",
@@ -584,4 +600,29 @@ func seedOpenLineage(t *testing.T) {
 	if resp, err := http.DefaultClient.Do(dsReq); err == nil {
 		resp.Body.Close()
 	}
+}
+
+func seedDremio(t *testing.T) string {
+	t.Helper()
+	bootReq, _ := http.NewRequest(http.MethodPut, "http://127.0.0.1:9047/apiv2/bootstrap/firstuser",
+		bytes.NewBufferString(`{"userName":"rl_admin","firstName":"RL","lastName":"Admin","email":"admin@rl.local","password":"LocalTestPass123!"}`))
+	bootReq.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(bootReq); err == nil {
+		resp.Body.Close()
+	}
+	loginReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:9047/apiv2/login",
+		bytes.NewBufferString(`{"userName":"rl_admin","password":"LocalTestPass123!"}`))
+	loginReq.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(loginReq)
+	if err != nil {
+		t.Fatalf("dremio login: %v", err)
+	}
+	defer resp.Body.Close()
+	var out struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("dremio decode login: %v", err)
+	}
+	return out.Token
 }

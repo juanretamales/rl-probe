@@ -45,13 +45,13 @@ func (c *Connector) dbName() string {
 // Connect verifies Pinot Controller health.
 func (c *Connector) Connect(ctx context.Context) error { return c.Ping(ctx) }
 
-// Ping checks Pinot /health.
+// Ping checks Pinot /tables.
 func (c *Connector) Ping(ctx context.Context) error {
 	base, err := c.baseURL()
 	if err != nil {
 		return err
 	}
-	_, err = c.client.Get(ctx, base, "/health", c.cfg.Auth, nil, "pinot")
+	_, err = c.client.Get(ctx, base, "/tables", c.cfg.Auth, nil, "pinot")
 	return err
 }
 

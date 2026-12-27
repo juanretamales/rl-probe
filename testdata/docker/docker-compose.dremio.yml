@@ -1,0 +1,11 @@
+services:
+  dremio:
+    image: dremio/dremio-oss:latest
+    container_name: rl-local-dremio
+    ports:
+      - "127.0.0.1:9047:9047"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9047/apiv2/server_status >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
