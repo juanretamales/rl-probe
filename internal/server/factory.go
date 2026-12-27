@@ -47,6 +47,7 @@ import (
 	"rl-probe/internal/connectors/mysql"
 	"rl-probe/internal/connectors/nats"
 	"rl-probe/internal/connectors/neo4j"
+	"rl-probe/internal/connectors/nifi"
 	"rl-probe/internal/connectors/ollama"
 	"rl-probe/internal/connectors/openapi"
 	"rl-probe/internal/connectors/openlineage"
@@ -57,6 +58,7 @@ import (
 	"rl-probe/internal/connectors/powerbi"
 	"rl-probe/internal/connectors/prefect"
 	"rl-probe/internal/connectors/prometheus"
+	"rl-probe/internal/connectors/pubsub"
 	"rl-probe/internal/connectors/pyroscope"
 	"rl-probe/internal/connectors/qdrant"
 	"rl-probe/internal/connectors/questdb"
@@ -66,6 +68,7 @@ import (
 	"rl-probe/internal/connectors/restutil"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/salesforce"
+	"rl-probe/internal/connectors/sftp"
 	"rl-probe/internal/connectors/snowflake"
 	"rl-probe/internal/connectors/solr"
 	"rl-probe/internal/connectors/sqlite"
@@ -896,9 +899,38 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Database: target.Database, Auth: targetAuth(target),
 		}), nil
 
-	case "airbyte", "nifi", "fivetran", "dbtcloud", "kinesis", "pubsub", "atlas", "amundsen", "purview", "alation", "sagemaker", "sftp", "googledrive":
+	case "sftp":
+		return sftp.NewConnector(sftp.Config{
+			TargetID: target.ID, Host: target.Host, Port: target.Port,
+			User: target.User, Password: target.Password, BasePath: target.Database,
+		}), nil
+
+	case "pubsub":
+		proj := target.Database
+		if proj == "" {
+			proj = target.ServiceName
+		}
+		return pubsub.NewConnector(pubsub.Config{
+			TargetID:  target.ID,
+			BaseURL:   target.SpecURL,
+			Host:      target.Host,
+			Port:      target.Port,
+			ProjectID: proj,
+			Auth:      targetAuth(target),
+		}), nil
+
+	case "nifi":
+		return nifi.NewConnector(nifi.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Port:     target.Port,
+			Auth:     targetAuth(target),
+		}), nil
+
+	case "airbyte", "fivetran", "dbtcloud", "kinesis", "atlas", "amundsen", "purview", "alation", "sagemaker", "googledrive":
 		ports := map[string]int{
-			"airbyte": 8000, "nifi": 8080, "atlas": 21000, "amundsen": 5000,
+			"airbyte": 8000, "atlas": 21000, "amundsen": 5000,
 		}
 		defPort := ports[target.Connector]
 		if defPort == 0 {

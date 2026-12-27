@@ -275,6 +275,21 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-lightdash", Connector: "lightdash", Host: "127.0.0.1", Port: 8082, TokenEnv: "RL_LIGHTDASH_TOKEN",
 		}
+	case "sftp":
+		targetCfg = config.TargetConfig{
+			ID: "live-sftp", Connector: "sftp", Host: "127.0.0.1", Port: 2222,
+			User: "rl_test", Password: "rl_test_pass", Database: "/upload",
+		}
+	case "pubsub":
+		seedPubSub(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-pubsub", Connector: "pubsub", Host: "127.0.0.1", Port: 8085,
+			Database: "local-gcp",
+		}
+	case "nifi":
+		targetCfg = config.TargetConfig{
+			ID: "live-nifi", Connector: "nifi", Host: "127.0.0.1", Port: 8080,
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -703,4 +718,27 @@ func seedLightdash(t *testing.T) string {
 		t.Fatalf("lightdash pat token is empty")
 	}
 	return out.Results.Token
+}
+
+func seedPubSub(t *testing.T) {
+	t.Helper()
+	client := &http.Client{Timeout: 5 * time.Second}
+	put := func(url, body string) {
+		req, err := http.NewRequest(http.MethodPut, url, bytes.NewBufferString(body))
+		if err != nil {
+			t.Fatalf("pubsub req %s: %v", url, err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatalf("pubsub do %s: %v", url, err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			b, _ := io.ReadAll(resp.Body)
+			t.Fatalf("pubsub %s returned HTTP %d: %s", url, resp.StatusCode, string(b))
+		}
+	}
+	put("http://127.0.0.1:8085/v1/projects/local-gcp/topics/orders-events", `{}`)
+	put("http://127.0.0.1:8085/v1/projects/local-gcp/subscriptions/orders-sub", `{"topic":"projects/local-gcp/topics/orders-events"}`)
 }

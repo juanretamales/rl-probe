@@ -1,0 +1,15 @@
+services:
+  nifi:
+    image: apache/nifi:1.28.1
+    container_name: rl-local-nifi
+    environment:
+      NIFI_WEB_HTTP_HOST: "0.0.0.0"
+      NIFI_WEB_HTTP_PORT: "8080"
+      NIFI_WEB_HTTPS_PORT: ""
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/nifi-api/system-diagnostics >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30

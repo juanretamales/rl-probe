@@ -156,17 +156,14 @@ var betaConnectors = map[string]bool{
 	"omni":          true,
 	"ssrs":          true,
 	"airbyte":       true,
-	"nifi":          true,
 	"fivetran":      true,
 	"dbtcloud":      true,
 	"kinesis":       true,
-	"pubsub":        true,
 	"atlas":         true,
 	"amundsen":      true,
 	"purview":       true,
 	"alation":       true,
 	"sagemaker":     true,
-	"sftp":          true,
 	"googledrive":   true,
 }
 
