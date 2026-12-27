@@ -4,8 +4,3 @@ services:
     container_name: rl-local-pyroscope
     ports:
       - "127.0.0.1:4040:4040"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4040/ready | grep -q ready"]
-      interval: 5s
-      timeout: 3s
-      retries: 20

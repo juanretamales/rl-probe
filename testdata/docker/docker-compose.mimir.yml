@@ -1,0 +1,9 @@
+services:
+  mimir:
+    image: grafana/mimir:2.14.0
+    container_name: rl-local-mimir
+    command: ["-config.file=/etc/mimir.yaml"]
+    volumes:
+      - ./configs/mimir.yaml:/etc/mimir.yaml:ro
+    ports:
+      - "127.0.0.1:8084:8080"

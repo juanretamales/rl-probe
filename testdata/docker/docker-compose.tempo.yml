@@ -1,0 +1,9 @@
+services:
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: rl-local-tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./configs/tempo.yaml:/etc/tempo.yaml:ro
+    ports:
+      - "127.0.0.1:3200:3200"

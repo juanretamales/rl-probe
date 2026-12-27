@@ -213,6 +213,31 @@ func TestLiveConnector(t *testing.T) {
 			ID: "live-couchbase", Connector: "couchbase", Host: "127.0.0.1", Port: 8091,
 			User: "rl_admin", Password: "LocalTestPass123!",
 		}
+	case "tempo":
+		targetCfg = config.TargetConfig{
+			ID: "live-tempo", Connector: "tempo", Host: "127.0.0.1", Port: 3200,
+		}
+	case "mimir":
+		targetCfg = config.TargetConfig{
+			ID: "live-mimir", Connector: "mimir", Host: "127.0.0.1", Port: 8084,
+		}
+	case "kafkaconnect":
+		targetCfg = config.TargetConfig{
+			ID: "live-kc", Connector: "kafkaconnect", Host: "127.0.0.1", Port: 8083,
+		}
+	case "openlineage":
+		seedOpenLineage(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-ol", Connector: "openlineage", Host: "127.0.0.1", Port: 5000,
+		}
+	case "duckdb":
+		dbPath := os.Getenv("RL_DUCKDB_FILE")
+		if dbPath == "" {
+			dbPath = "/tmp/rl_sample.duckdb"
+		}
+		targetCfg = config.TargetConfig{
+			ID: "live-duckdb", Connector: "duckdb", SpecFile: dbPath, Database: "rl_sample",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -241,15 +266,15 @@ func TestLiveConnector(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DiscoverStructures(%s) failed: err=%v", targetType, err)
 	}
-	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" {
+	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" {
 		t.Fatalf("DiscoverStructures(%s) returned 0 structures", targetType)
 	}
 	fields, err := conn.DiscoverFields(ctx, nil)
-	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend") {
+	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "tempo" && targetType != "kafkaconnect") {
 		t.Fatalf("DiscoverFields(%s) failed or empty: len=%d, err=%v", targetType, len(fields), err)
 	}
 	stats, err := conn.DiscoverStatistics(ctx, nil)
-	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend") {
+	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect") {
 		t.Fatalf("DiscoverStatistics(%s) failed or empty: len=%d, err=%v", targetType, len(stats), err)
 	}
 	t.Logf("[%s] PASS: meta=%+v, structures=%d, fields=%d, stats=%d",
@@ -538,6 +563,25 @@ func seedSolr(t *testing.T) {
 	req, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:8983/solr/rl_core/schema", bytes.NewBufferString(payload))
 	req.Header.Set("Content-Type", "application/json")
 	if resp, err := http.DefaultClient.Do(req); err == nil {
+		resp.Body.Close()
+	}
+}
+
+func seedOpenLineage(t *testing.T) {
+	t.Helper()
+	nsReq, _ := http.NewRequest(http.MethodPut, "http://127.0.0.1:5000/api/v1/namespaces/rl_prod", bytes.NewBufferString(`{"ownerName":"rl-probe"}`))
+	nsReq.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(nsReq); err == nil {
+		resp.Body.Close()
+	}
+	srcReq, _ := http.NewRequest(http.MethodPut, "http://127.0.0.1:5000/api/v1/sources/rl_pg", bytes.NewBufferString(`{"type":"POSTGRESQL","connectionUrl":"jdbc:postgresql://localhost:5432/rl"}`))
+	srcReq.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(srcReq); err == nil {
+		resp.Body.Close()
+	}
+	dsReq, _ := http.NewRequest(http.MethodPut, "http://127.0.0.1:5000/api/v1/namespaces/rl_prod/datasets/public.orders", bytes.NewBufferString(`{"type":"DB_TABLE","physicalName":"public.orders","sourceName":"rl_pg","fields":[{"name":"order_id","type":"BIGINT"},{"name":"amount","type":"DECIMAL"}]}`))
+	dsReq.Header.Set("Content-Type", "application/json")
+	if resp, err := http.DefaultClient.Do(dsReq); err == nil {
 		resp.Body.Close()
 	}
 }

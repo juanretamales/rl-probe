@@ -1,0 +1,42 @@
+services:
+  redpanda:
+    image: redpandadata/redpanda:v24.2.4
+    container_name: rl-local-kc-redpanda
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=512M
+      - --reserve-memory=0M
+      - --node-id=0
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:9092
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  kafka-connect:
+    image: quay.io/debezium/connect:2.7.3.Final
+    container_name: rl-local-kafkaconnect
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: redpanda:9092
+      GROUP_ID: rl-connect-group
+      CONFIG_STORAGE_TOPIC: rl_connect_configs
+      OFFSET_STORAGE_TOPIC: rl_connect_offsets
+      STATUS_STORAGE_TOPIC: rl_connect_statuses
+      CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      STATUS_STORAGE_REPLICATION_FACTOR: "1"
+    ports:
+      - "127.0.0.1:8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8083/ >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 25
