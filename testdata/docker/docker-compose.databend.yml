@@ -1,0 +1,14 @@
+services:
+  databend:
+    image: datafuselabs/databend:latest
+    container_name: rl-local-databend
+    environment:
+      QUERY_DEFAULT_USER: root
+      QUERY_DEFAULT_PASSWORD: ""
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -X POST http://127.0.0.1:8000/v1/query -H 'Content-Type: application/json' -d '{\"sql\":\"SELECT 1\"}' >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

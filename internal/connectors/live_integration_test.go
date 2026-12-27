@@ -186,6 +186,33 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-" + targetType, Connector: targetType, SpecURL: "http://127.0.0.1:8080",
 		}
+	case "pyroscope":
+		targetCfg = config.TargetConfig{
+			ID: "live-pyroscope", Connector: "pyroscope", Host: "127.0.0.1", Port: 4040,
+		}
+	case "graphite":
+		targetCfg = config.TargetConfig{
+			ID: "live-graphite", Connector: "graphite", Host: "127.0.0.1", Port: 8085,
+		}
+	case "timescale":
+		targetCfg = config.TargetConfig{
+			ID: "live-timescale", Connector: "timescale", Host: "127.0.0.1", Port: 5433,
+			Database: "rl_sample", User: "rl_test", Password: "rl_test_pass",
+		}
+	case "cockroach":
+		targetCfg = config.TargetConfig{
+			ID: "live-cockroach", Connector: "cockroach", Host: "127.0.0.1", Port: 26257,
+			Database: "defaultdb", User: "root",
+		}
+	case "databend":
+		targetCfg = config.TargetConfig{
+			ID: "live-databend", Connector: "databend", Host: "127.0.0.1", Port: 8000, User: "root",
+		}
+	case "couchbase":
+		targetCfg = config.TargetConfig{
+			ID: "live-couchbase", Connector: "couchbase", Host: "127.0.0.1", Port: 8091,
+			User: "rl_admin", Password: "LocalTestPass123!",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -214,15 +241,15 @@ func TestLiveConnector(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DiscoverStructures(%s) failed: err=%v", targetType, err)
 	}
-	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" {
+	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" {
 		t.Fatalf("DiscoverStructures(%s) returned 0 structures", targetType)
 	}
 	fields, err := conn.DiscoverFields(ctx, nil)
-	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink") {
+	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend") {
 		t.Fatalf("DiscoverFields(%s) failed or empty: len=%d, err=%v", targetType, len(fields), err)
 	}
 	stats, err := conn.DiscoverStatistics(ctx, nil)
-	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink") {
+	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend") {
 		t.Fatalf("DiscoverStatistics(%s) failed or empty: len=%d, err=%v", targetType, len(stats), err)
 	}
 	t.Logf("[%s] PASS: meta=%+v, structures=%d, fields=%d, stats=%d",

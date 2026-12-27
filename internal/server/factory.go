@@ -118,9 +118,18 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 				port = 5432
 			}
 		}
-		connStr := fmt.Sprintf("host=%s port=%d dbname=%s user=%s password=%s sslmode=disable",
-			target.Host, port, target.Database, target.User, target.Password)
-		db, err := sql.Open("postgres", connStr)
+		u := &url.URL{
+			Scheme:   "postgres",
+			Host:     fmt.Sprintf("%s:%d", target.Host, port),
+			Path:     "/" + target.Database,
+			RawQuery: "sslmode=disable",
+		}
+		if target.Password != "" {
+			u.User = url.UserPassword(target.User, target.Password)
+		} else if target.User != "" {
+			u.User = url.User(target.User)
+		}
+		db, err := sql.Open("postgres", u.String())
 		if err != nil {
 			return nil, fmt.Errorf("failed to open %s connection: %w", target.Connector, err)
 		}
@@ -131,9 +140,18 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 		if target.Host == "localhost" || target.Host == "127.0.0.1" {
 			sslmode = "disable"
 		}
-		connStr := fmt.Sprintf("host=%s port=%d dbname=%s user=%s password=%s sslmode=%s",
-			target.Host, target.Port, target.Database, target.User, target.Password, sslmode)
-		db, err := sql.Open("postgres", connStr)
+		u := &url.URL{
+			Scheme:   "postgres",
+			Host:     fmt.Sprintf("%s:%d", target.Host, target.Port),
+			Path:     "/" + target.Database,
+			RawQuery: "sslmode=" + sslmode,
+		}
+		if target.Password != "" {
+			u.User = url.UserPassword(target.User, target.Password)
+		} else if target.User != "" {
+			u.User = url.User(target.User)
+		}
+		db, err := sql.Open("postgres", u.String())
 		if err != nil {
 			return nil, fmt.Errorf("failed to open redshift connection: %w", err)
 		}

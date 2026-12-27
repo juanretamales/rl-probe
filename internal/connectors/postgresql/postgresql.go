@@ -249,6 +249,19 @@ func (c *Connector) DiscoverStatistics(ctx context.Context, effectiveScope map[s
 		WHERE c.relkind IN ('r', 'p') AND ` + filter
 
 	rows, err := c.db.QueryContext(ctx, query, args...)
+	if err != nil && strings.Contains(err.Error(), "pg_total_relation_size") {
+		fallbackQuery := `
+		SELECT
+			current_database() AS table_catalog,
+			n.nspname AS table_schema,
+			c.relname AS table_name,
+			COALESCE(c.reltuples::bigint, 0) AS row_count,
+			0::bigint AS size_bytes
+		FROM pg_class c
+		JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE c.relkind IN ('r', 'p') AND ` + filter
+		rows, err = c.db.QueryContext(ctx, fallbackQuery, args...)
+	}
 	if err != nil {
 		return nil, domain.NewError(domain.ErrQueryError, "failed to query statistics", err)
 	}

@@ -1,0 +1,15 @@
+services:
+  timescale:
+    image: timescale/timescaledb:latest-pg16
+    container_name: rl-local-timescale
+    environment:
+      POSTGRES_USER: rl_test
+      POSTGRES_PASSWORD: rl_test_pass
+      POSTGRES_DB: rl_sample
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rl_test -d rl_sample"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

@@ -20,6 +20,8 @@ func TestConnectorDiscovery(t *testing.T) {
 			}
 			_ = json.NewDecoder(r.Body).Decode(&body)
 			switch {
+			case body.SQL == "SELECT 1":
+				_, _ = w.Write([]byte(`{"data":[["1"]]}`))
 			case body.SQL == "SELECT version()":
 				_, _ = w.Write([]byte(`{"data":[["1.2.600"]]}`))
 			case strings.Contains(body.SQL, "system.tables"):

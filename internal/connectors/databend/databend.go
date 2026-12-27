@@ -50,13 +50,9 @@ func (c *Connector) dbName() string {
 // Connect verifies Databend HTTP health.
 func (c *Connector) Connect(ctx context.Context) error { return c.Ping(ctx) }
 
-// Ping checks Databend /v1/health.
+// Ping checks Databend /v1/query with SELECT 1.
 func (c *Connector) Ping(ctx context.Context) error {
-	base, err := c.baseURL()
-	if err != nil {
-		return err
-	}
-	_, err = c.client.Get(ctx, base, "/v1/health", c.cfg.Auth, nil, "databend")
+	_, err := c.querySystem(ctx, "SELECT 1")
 	return err
 }
 
