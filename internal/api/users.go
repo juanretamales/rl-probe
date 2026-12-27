@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"sort"
 	"time"
 
 	"rl-probe/internal/audit"
@@ -21,12 +22,25 @@ import (
 // @Security     BearerAuth
 // @Router       /users [post]
 func UsersHandler(engine *policy.Engine, logger *audit.Logger, registry ConnectorRegistry) http.HandlerFunc {
+	return UsersHandlerWithOptions(engine, logger, registry, QueryOptions{})
+}
+
+// UsersHandlerWithOptions handles POST /v1/users with optional pagination and concurrency limits.
+func UsersHandlerWithOptions(engine *policy.Engine, logger *audit.Logger, registry ConnectorRegistry, opts QueryOptions) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 
 		if r.Method != http.MethodPost {
 			writeError(w, domain.NewError(domain.ErrInternalError, "method not allowed", nil), http.StatusMethodNotAllowed)
 			return
+		}
+
+		if opts.Limiter != nil {
+			if !opts.Limiter.TryAcquire() {
+				writeError(w, domain.NewError(domain.ErrRateLimited, "too many concurrent queries", nil), http.StatusTooManyRequests)
+				return
+			}
+			defer opts.Limiter.Release()
 		}
 
 		var req domain.QueryRequest
@@ -101,6 +115,14 @@ func UsersHandler(engine *policy.Engine, logger *audit.Logger, registry Connecto
 			return
 		}
 
+		var pageMeta *domain.PaginationMeta
+		if limit, offset, active := resolvePageBounds(req.Limit, req.Offset, opts); active {
+			sort.Slice(users, func(i, j int) bool { return users[i].Username < users[j].Username })
+			sIdx, eIdx, pm := paginateRange(len(users), limit, offset)
+			pageMeta = pm
+			users = users[sIdx:eIdx]
+		}
+
 		// 4. Construct Final Response
 		finalResp := domain.UsersResponse{
 			ResponseEnvelope:     env,
@@ -108,6 +130,7 @@ func UsersHandler(engine *policy.Engine, logger *audit.Logger, registry Connecto
 			Partial:              partialResp.Partial,
 			ReturnedCapabilities: partialResp.ReturnedCapabilities,
 			DeniedCapabilities:   partialResp.DeniedCapabilities,
+			Pagination:           pageMeta,
 			Users:                users,
 		}
 

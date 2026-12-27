@@ -45,15 +45,17 @@ type logItem struct {
 
 // Logger handles writing audit records safely and formatting them.
 type Logger struct {
-	writer        io.Writer
-	shadowWriter  io.Writer
-	mode          string
-	failureMode   string
-	ch            chan logItem
-	wg            sync.WaitGroup
-	quit          chan struct{}
-	closeOnce     sync.Once
-	lastSignature string
+	writer                 io.Writer
+	shadowWriter           io.Writer
+	mode                   string
+	failureMode            string
+	capabilityFailureModes map[string]string
+	mu                     sync.RWMutex
+	ch                     chan logItem
+	wg                     sync.WaitGroup
+	quit                   chan struct{}
+	closeOnce              sync.Once
+	lastSignature          string
 }
 
 // NewLogger creates a new audit Logger.
@@ -74,6 +76,49 @@ func NewLogger(writer io.Writer, shadowWriter io.Writer, initialSignature, mode,
 	go l.run()
 
 	return l
+}
+
+// SetCapabilityFailureModes configures per-capability fail_open / fail_closed overrides.
+func (l *Logger) SetCapabilityFailureModes(modes map[string]string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(modes) == 0 {
+		l.capabilityFailureModes = nil
+		return
+	}
+	cp := make(map[string]string, len(modes))
+	for k, v := range modes {
+		cp[k] = v
+	}
+	l.capabilityFailureModes = cp
+}
+
+func (l *Logger) effectiveFailureMode(record Record) string {
+	l.mu.RLock()
+	modes := l.capabilityFailureModes
+	l.mu.RUnlock()
+	if len(modes) == 0 {
+		return l.failureMode
+	}
+	allOpen := true
+	matched := false
+	for _, capName := range append(append([]string{}, record.RequestedCaps...), record.AllowedCaps...) {
+		if m, ok := modes[capName]; ok {
+			matched = true
+			if m == "fail_closed" {
+				return "fail_closed"
+			}
+			if m != "fail_open" {
+				allOpen = false
+			}
+		} else {
+			allOpen = false
+		}
+	}
+	if matched && allOpen {
+		return "fail_open"
+	}
+	return l.failureMode
 }
 
 func (l *Logger) run() {
@@ -149,19 +194,19 @@ func (l *Logger) processRecord(csvWriter *csv.Writer, record Record, flush bool)
 	}
 
 	if err := csvWriter.Write(row); err != nil {
-		return l.handleFailure(fmt.Errorf("failed to write audit log CSV: %w", err))
+		return l.handleFailureFor(record, fmt.Errorf("failed to write audit log CSV: %w", err))
 	}
 	if flush {
 		csvWriter.Flush()
 		if err := csvWriter.Error(); err != nil {
-			return l.handleFailure(fmt.Errorf("failed to flush audit log CSV: %w", err))
+			return l.handleFailureFor(record, fmt.Errorf("failed to flush audit log CSV: %w", err))
 		}
 	}
 
 	if l.shadowWriter != nil {
 		shadowLine := fmt.Sprintf("%s;%s\n", record.EventID, signature)
 		if _, err := l.shadowWriter.Write([]byte(shadowLine)); err != nil {
-			return l.handleFailure(fmt.Errorf("failed to write shadow log: %w", err))
+			return l.handleFailureFor(record, fmt.Errorf("failed to write shadow log: %w", err))
 		}
 	}
 
@@ -178,12 +223,12 @@ func (l *Logger) Write(record Record) error {
 
 	select {
 	case <-l.quit:
-		return l.handleFailure(fmt.Errorf("audit logger is closed, dropping record %s", record.EventID))
+		return l.handleFailureFor(record, fmt.Errorf("audit logger is closed, dropping record %s", record.EventID))
 	default:
 	}
 
 	var done chan error
-	if l.failureMode == "fail_closed" {
+	if l.effectiveFailureMode(record) == "fail_closed" {
 		done = make(chan error, 1)
 	}
 	item := logItem{
@@ -198,12 +243,12 @@ func (l *Logger) Write(record Record) error {
 			case err := <-done:
 				return err
 			case <-l.quit:
-				return l.handleFailure(fmt.Errorf("audit logger closed while writing record %s", record.EventID))
+				return l.handleFailureFor(record, fmt.Errorf("audit logger closed while writing record %s", record.EventID))
 			}
 		}
 		return nil
 	default:
-		return l.handleFailure(fmt.Errorf("audit log queue is full, dropping record %s", record.EventID))
+		return l.handleFailureFor(record, fmt.Errorf("audit log queue is full, dropping record %s", record.EventID))
 	}
 }
 
@@ -219,7 +264,12 @@ func (l *Logger) handleFailure(err error) error {
 	if l.failureMode == "fail_closed" {
 		return domain.NewError(domain.ErrAuditWriteError, "audit log write failed", err)
 	}
-	// fail_open: we might want to log this to the application operational log
-	// For now, we return nil so the operation continues.
+	return nil
+}
+
+func (l *Logger) handleFailureFor(record Record, err error) error {
+	if l.effectiveFailureMode(record) == "fail_closed" {
+		return domain.NewError(domain.ErrAuditWriteError, "audit log write failed", err)
+	}
 	return nil
 }

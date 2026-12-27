@@ -50,6 +50,16 @@ type QueryRequest struct {
 	Target    string         `json:"target"`
 	Resources []string       `json:"resources"`
 	Scope     map[string]any `json:"scope,omitempty"`
+	Limit     int            `json:"limit,omitempty"`
+	Offset    int            `json:"offset,omitempty"`
+}
+
+// PaginationMeta describes deterministic slice pagination metadata.
+type PaginationMeta struct {
+	Total   int  `json:"total"`
+	Limit   int  `json:"limit"`
+	Offset  int  `json:"offset"`
+	HasMore bool `json:"has_more"`
 }
 
 // PartialResponse indicates what was returned and what was denied (as per PLANNING.md 8.2)
@@ -67,5 +77,6 @@ type UsersResponse struct {
 	Partial              bool               `json:"partial"`
 	ReturnedCapabilities []string           `json:"returned_capabilities"`
 	DeniedCapabilities   []CapabilityDenial `json:"denied_capabilities,omitempty"`
+	Pagination           *PaginationMeta    `json:"pagination,omitempty"`
 	Users                any                `json:"users"`
 }

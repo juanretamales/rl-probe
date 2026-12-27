@@ -1,0 +1,17 @@
+services:
+  dagster:
+    image: python:3.12-slim
+    container_name: rl-local-dagster
+    environment:
+      DAGSTER_HOME: /tmp/dagster_home
+    volumes:
+      - ./configs/dagster_repo.py:/tmp/repo.py:ro
+    command: >
+      bash -c "mkdir -p /tmp/dagster_home && pip install -q dagster dagster-webserver && exec dagster-webserver -f /tmp/repo.py -h 0.0.0.0 -p 3002"
+    ports:
+      - "127.0.0.1:3002:3002"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:3002/server_info')\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30

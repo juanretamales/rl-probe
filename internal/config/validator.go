@@ -145,7 +145,6 @@ var betaConnectors = map[string]bool{
 	"saphana":       true,
 	"bigtable":      true,
 	"salesforce":    true,
-	"redash":        true,
 	"lightdash":     true,
 	"rill":          true,
 	"qliksense":     true,
@@ -158,7 +157,6 @@ var betaConnectors = map[string]bool{
 	"hex":           true,
 	"omni":          true,
 	"ssrs":          true,
-	"dagster":       true,
 	"airbyte":       true,
 	"nifi":          true,
 	"fivetran":      true,
@@ -181,6 +179,20 @@ func IsBetaConnector(name string) bool {
 
 // Validate checks the configuration for any missing or invalid required fields.
 func (c *Config) Validate() error {
+	if c.ConfigVersion != "" && c.ConfigVersion != "1" && c.ConfigVersion != "v1" {
+		return domain.NewError(domain.ErrConfigurationError, fmt.Sprintf("unsupported config_version: %s (supported: 1, v1)", c.ConfigVersion), nil)
+	}
+	for capName, mode := range c.Audit.CapabilityFailureModes {
+		if mode != "fail_open" && mode != "fail_closed" {
+			return domain.NewError(domain.ErrConfigurationError, fmt.Sprintf("invalid audit.capability_failure_modes[%s]: %s", capName, mode), nil)
+		}
+	}
+	if c.Limits.DefaultPageSize < 0 || c.Limits.MaxPageSize < 0 || c.Limits.MaxConcurrentQueries < 0 {
+		return domain.NewError(domain.ErrConfigurationError, "limits values must be non-negative", nil)
+	}
+	if c.Limits.DefaultPageSize > 0 && c.Limits.MaxPageSize > 0 && c.Limits.DefaultPageSize > c.Limits.MaxPageSize {
+		return domain.NewError(domain.ErrConfigurationError, "limits.default_page_size cannot exceed limits.max_page_size", nil)
+	}
 	if c.Probe.ID == "" {
 		return domain.NewError(domain.ErrConfigurationError, "probe.id is required", nil)
 	}

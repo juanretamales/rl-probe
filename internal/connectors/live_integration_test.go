@@ -254,6 +254,15 @@ func TestLiveConnector(t *testing.T) {
 			ID: "live-dremio", Connector: "dremio", Host: "127.0.0.1", Port: 9047,
 			AuthHeader: "Authorization", TokenEnv: "RL_DREMIO_TOKEN",
 		}
+	case "dagster":
+		targetCfg = config.TargetConfig{
+			ID: "live-dagster", Connector: "dagster", Host: "127.0.0.1", Port: 3002,
+		}
+	case "redash":
+		t.Setenv("RL_REDASH_KEY", "rl_redash_api_key")
+		targetCfg = config.TargetConfig{
+			ID: "live-redash", Connector: "redash", Host: "127.0.0.1", Port: 5001, TokenEnv: "RL_REDASH_KEY",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -282,15 +291,15 @@ func TestLiveConnector(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DiscoverStructures(%s) failed: err=%v", targetType, err)
 	}
-	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio" {
+	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio" && targetType != "redash" {
 		t.Fatalf("DiscoverStructures(%s) returned 0 structures", targetType)
 	}
 	fields, err := conn.DiscoverFields(ctx, nil)
-	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "tempo" && targetType != "kafkaconnect" && targetType != "dremio") {
+	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "tempo" && targetType != "kafkaconnect" && targetType != "dremio" && targetType != "redash") {
 		t.Fatalf("DiscoverFields(%s) failed or empty: len=%d, err=%v", targetType, len(fields), err)
 	}
 	stats, err := conn.DiscoverStatistics(ctx, nil)
-	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio") {
+	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio" && targetType != "redash") {
 		t.Fatalf("DiscoverStatistics(%s) failed or empty: len=%d, err=%v", targetType, len(stats), err)
 	}
 	t.Logf("[%s] PASS: meta=%+v, structures=%d, fields=%d, stats=%d",

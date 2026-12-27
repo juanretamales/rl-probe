@@ -10,7 +10,9 @@ import (
 // HealthResponse represents the response for health checks
 type HealthResponse struct {
 	domain.ResponseEnvelope
-	Status string `json:"status"`
+	Status        string `json:"status"`
+	MinRLVersion  string `json:"min_rl_version,omitempty"`
+	ConfigVersion string `json:"config_version,omitempty"`
 }
 
 // LiveHandler returns 200 OK indicating the process is running
@@ -45,19 +47,27 @@ func LiveHandler() http.HandlerFunc {
 // @Success      200  {object}  HealthResponse
 // @Router       /health/ready [get]
 func ReadyHandler() http.HandlerFunc {
+	return ReadyHandlerWithInfo("", "")
+}
+
+// ReadyHandlerWithInfo returns 200 OK with compatibility metadata (min_rl_version, config_version).
+func ReadyHandlerWithInfo(minRLVersion, configVersion string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
 			sendError(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		// Currently always ready if running.
-		// V1 might check if config is loaded correctly (which is true if server started).
+		if minRLVersion != "" {
+			w.Header().Set("X-Probe-Min-RL-Version", minRLVersion)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		json.NewEncoder(w).Encode(HealthResponse{
 			ResponseEnvelope: buildEnvelope(r, ""),
 			Status:           "ready",
+			MinRLVersion:     minRLVersion,
+			ConfigVersion:    configVersion,
 		})
 	}
 }

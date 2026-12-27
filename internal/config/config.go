@@ -10,16 +10,26 @@ import (
 )
 
 type Config struct {
-	Probe    ProbeConfig    `yaml:"probe"`
-	Server   ServerConfig   `yaml:"server"`
-	Security SecurityConfig `yaml:"security"`
-	Audit    AuditConfig    `yaml:"audit"`
-	Targets  []TargetConfig `yaml:"targets"`
+	ConfigVersion string         `yaml:"config_version,omitempty"`
+	Probe         ProbeConfig    `yaml:"probe"`
+	Server        ServerConfig   `yaml:"server"`
+	Security      SecurityConfig `yaml:"security"`
+	Audit         AuditConfig    `yaml:"audit"`
+	Limits        LimitsConfig   `yaml:"limits,omitempty"`
+	Targets       []TargetConfig `yaml:"targets"`
 }
 
 type ProbeConfig struct {
 	ID                   string `yaml:"id"`
+	MinRLVersion         string `yaml:"min_rl_version,omitempty"`
 	EnableBetaConnectors bool   `yaml:"enable_beta_connectors,omitempty"`
+}
+
+// LimitsConfig defines global pagination and concurrency bounds.
+type LimitsConfig struct {
+	DefaultPageSize      int `yaml:"default_page_size,omitempty"`
+	MaxPageSize          int `yaml:"max_page_size,omitempty"`
+	MaxConcurrentQueries int `yaml:"max_concurrent_queries,omitempty"`
 }
 
 type ServerConfig struct {
@@ -28,12 +38,14 @@ type ServerConfig struct {
 }
 
 type AuditConfig struct {
-	Mode        string            `yaml:"mode"`
-	FailureMode string            `yaml:"failure_mode"`
-	ArchiveDir  string            `yaml:"archive_dir"`
-	LogDir      string            `yaml:"log_dir"`
-	ShadowDir   string            `yaml:"shadow_dir"`
-	Export      AuditExportConfig `yaml:"export"`
+	Mode                   string            `yaml:"mode"`
+	FailureMode            string            `yaml:"failure_mode"`
+	CapabilityFailureModes map[string]string `yaml:"capability_failure_modes,omitempty"`
+	ArchiveDir             string            `yaml:"archive_dir"`
+	LogDir                 string            `yaml:"log_dir"`
+	ShadowDir              string            `yaml:"shadow_dir"`
+	RetentionDays          int               `yaml:"retention_days,omitempty"`
+	Export                 AuditExportConfig `yaml:"export"`
 }
 
 type AuditExportConfig struct {

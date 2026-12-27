@@ -18,6 +18,7 @@ const (
 	ErrQueryError           ErrorCode = "QUERY_ERROR"
 	ErrPartialResult        ErrorCode = "PARTIAL_RESULT"
 	ErrAuditWriteError      ErrorCode = "AUDIT_WRITE_ERROR"
+	ErrRateLimited          ErrorCode = "RATE_LIMITED"
 	ErrInternalError        ErrorCode = "INTERNAL_ERROR"
 )
 

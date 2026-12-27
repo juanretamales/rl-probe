@@ -1167,22 +1167,22 @@ Seguimiento de las 13 decisiones originales de diseño frente al estado real imp
    - `gopkg.in/yaml.v3` con parseo estricto (`KnownFields(true)`), resolución de variables de entorno por target y validación previa al arranque (`internal/config`).
 5. **Router HTTP — `[Implementado en V1]`:**
    - Router estándar `net/http.ServeMux` (`internal/server/server.go`) sin dependencias externas de framework HTTP, envuelto por `SecurityMiddleware` (allowlist CIDR, firma HMAC/Ed25519 y anti-replay).
-6. **Estrategia de migraciones de configuración — `[Pendiente]`:**
-   - Aún no se define versionado automático de esquema YAML entre versiones mayores; actualmente se valida de forma estricta al inicio.
-7. **Formato definitivo de principal, role y grant normalizado — `[Parcial / En evolución]`:**
-   - Los 5 conectores implementados en modo Read-Only (`postgresql`, `mysql`, `sqlserver`, `oracle`, `mongodb`) exponen el modelo normalizado `connectors.User` vía `POST /v1/users`; la expansión granular de `roles`, `memberships` y `grants` independientes queda para iteraciones posteriores.
-8. **Límites de paginación y streaming — `[Pendiente]`:**
-   - Las consultas de catálogo usan estadísticas del motor (sin `SELECT COUNT(*)`), pero la paginación/streaming por lotes para bases de datos con miles de tablas y los límites de rate-limit/concurrencia global permanecen abiertos.
-9. **Primer destino externo de auditoría — `[Pendiente]`:**
-   - La auditoría opera localmente (archivos diarios encadenados por SHA-256 con shadow log en `internal/audit` y segmentos sellados con manifiestos HMAC-SHA256 + recuperación tras caída en `internal/archive`). La exportación hacia destino externo (S3, SIEM, syslog o filesystem remoto) pertenece a Fase 8.
-10. **Retención predeterminada — `[Parcial / En evolución]`:**
-    - Las métricas locales de observabilidad (`internal/observability`, poller de disponibilidad/latencia en JSONL con `GET /v1/targets/{id}/metrics` y `PUT /v1/targets/{id}/monitoring`) implementan limpieza por `retention_days` con sincronización `RWMutex`. La política de retención y borrado controlado de segmentos sellados de auditoría permanece abierta para Fase 8.
+6. **Estrategia de migraciones de configuración — `[Implementado en V1]`:**
+   - `ConfigVersion` (`config_version: "1"` / `"v1"`, opcional con fallback `"1"`) se valida al arranque en `internal/config/validator.go` rechazando versiones no soportadas con `CONFIGURATION_ERROR`.
+7. **Formato definitivo de principal, role y grant normalizado — `[Implementado en V1]`:**
+   - `connectors.User` incluye `roles`, `memberships` y `grants` opcionales (`omitempty`) junto a `permissions`, expuestos vía `POST /v1/users` sin romper compatibilidad.
+8. **Límites de paginación y streaming — `[Implementado en V1]`:**
+   - `POST /v1/query` y `POST /v1/users` soportan paginación determinística (`limit`, `offset`, `pagination` en respuesta) gobernada por `limits.default_page_size` / `limits.max_page_size` y límite global de concurrencia `limits.max_concurrent_queries` (`429 RATE_LIMITED` al saturarse).
+9. **Primer destino externo de auditoría — `[Implementado en V1]`:**
+   - `internal/export` implementa exportadores NDJSON hacia S3, SIEM HTTP y Syslog (`internal/export/{s3,siem,syslog,factory}.go`) configurables vía `audit.export`.
+10. **Retención predeterminada — `[Implementado en V1]`:**
+    - `internal/observability` limpia métricas por `retention_days` e `internal/archive/retention.go` implementa `CleanupExpiredSegments` para segmentos sellados según `audit.retention_days`, preservando siempre el segmento más reciente como punta de la cadena criptográfica.
 11. **Firma HMAC o Ed25519 para segmentos desde la primera release — `[Implementado en V1]`:**
     - Los segmentos sellados en `internal/archive/segment.go` firman sus manifiestos con `hmac-sha256` encadenando `previous_segment_hash` y `content_sha256`. La autenticación HTTP soporta tanto `hmac-sha256` como `ed25519`.
-12. **Política exacta de `fail_open` y `fail_closed` por capability — `[Parcial / En evolución]`:**
-    - `audit.failure_mode` (`fail_open` / `fail_closed`) se aplica de forma global en `internal/audit/logger.go` (propagación síncrona de `AUDIT_WRITE_ERROR` en modo `fail_closed`) y es respetado por `POST /v1/query` y `POST /v1/users` antes de emitir respuestas. La granularidad diferenciada por capability (`default` vs `sensitive_capabilities`) queda abierta.
-13. **Compatibilidad mínima de versiones entre RL y Probe — `[Pendiente]`:**
-    - Se publica `api_version: "v1"` y `probe_version: "1.0.0"` en todas las respuestas para habilitar negociación y chequeo de compatibilidad; la matriz formal de compatibilidad mínima queda pendiente de cierre de release V1.
+12. **Política exacta de `fail_open` y `fail_closed` por capability — `[Implementado en V1]`:**
+    - `audit.capability_failure_modes` en `internal/config` y `SetCapabilityFailureModes` en `internal/audit/logger.go` permiten sobrescribir `fail_open` / `fail_closed` por capability sobre la política global `audit.failure_mode`.
+13. **Compatibilidad mínima de versiones entre RL y Probe — `[Implementado en V1]`:**
+    - Se publica `api_version: "v1"`, `probe_version: "1.0.0"`, `min_rl_version` y `config_version` en `/v1/health/ready` (y header `X-Probe-Min-RL-Version`) además de los sobres estándar de respuesta.
 
 ### Estado verificado de cobertura y pruebas
 - Suite automatizada de pruebas unitarias, de contrato y de seguridad en `internal/api`, `internal/archive`, `internal/audit`, `internal/auth`, `internal/config`, `internal/connectors/{mongodb,mysql,oracle,postgresql,sqlserver}`, `internal/observability`, `internal/policy` e `internal/server` (verificable con `go vet ./...` y `go test ./...`).

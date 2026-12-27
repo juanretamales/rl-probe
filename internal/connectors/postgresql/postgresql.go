@@ -359,6 +359,12 @@ func (c *Connector) DiscoverUsers(ctx context.Context, effectiveScope map[string
 		if isBypassRLS { perms = append(perms, "BYPASSRLS") }
 		
 		u.Permissions = perms
+		u.Grants = append([]string{}, perms...)
+		if u.IsLocked {
+			u.Roles = []string{"role_group"}
+		} else {
+			u.Roles = []string{"login_role"}
+		}
 		if !scope.AllowsUser(u.Username) {
 			continue
 		}

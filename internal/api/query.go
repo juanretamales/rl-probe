@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"sort"
 	"time"
 
 	"rl-probe/internal/audit"
@@ -18,6 +19,7 @@ type QueryResponse struct {
 	Partial              bool                      `json:"partial"`
 	ReturnedCapabilities []string                  `json:"returned_capabilities"`
 	DeniedCapabilities   []domain.CapabilityDenial `json:"denied_capabilities,omitempty"`
+	Pagination           *domain.PaginationMeta    `json:"pagination,omitempty"`
 	Results              map[string]any            `json:"results"`
 }
 
@@ -116,12 +118,25 @@ func buildCatalog(structures []connectors.Structure, fields []connectors.Field, 
 // @Security     BearerAuth
 // @Router       /query [post]
 func QueryHandler(engine *policy.Engine, logger *audit.Logger, registry ConnectorRegistry) http.HandlerFunc {
+	return QueryHandlerWithOptions(engine, logger, registry, QueryOptions{})
+}
+
+// QueryHandlerWithOptions handles POST /v1/query with optional pagination and concurrency limits.
+func QueryHandlerWithOptions(engine *policy.Engine, logger *audit.Logger, registry ConnectorRegistry, opts QueryOptions) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 
 		if r.Method != http.MethodPost {
 			writeError(w, domain.NewError(domain.ErrInternalError, "method not allowed", nil), http.StatusMethodNotAllowed)
 			return
+		}
+
+		if opts.Limiter != nil {
+			if !opts.Limiter.TryAcquire() {
+				writeError(w, domain.NewError(domain.ErrRateLimited, "too many concurrent queries", nil), http.StatusTooManyRequests)
+				return
+			}
+			defer opts.Limiter.Release()
 		}
 
 		var req domain.QueryRequest
@@ -194,6 +209,44 @@ func QueryHandler(engine *policy.Engine, logger *audit.Logger, registry Connecto
 			}
 		}
 
+		var pageMeta *domain.PaginationMeta
+		if limit, offset, active := resolvePageBounds(req.Limit, req.Offset, opts); active && len(flatStructures) > 0 {
+			sort.Slice(flatStructures, func(i, j int) bool {
+				if flatStructures[i].Database != flatStructures[j].Database {
+					return flatStructures[i].Database < flatStructures[j].Database
+				}
+				if flatStructures[i].Schema != flatStructures[j].Schema {
+					return flatStructures[i].Schema < flatStructures[j].Schema
+				}
+				return flatStructures[i].Name < flatStructures[j].Name
+			})
+			sIdx, eIdx, pm := paginateRange(len(flatStructures), limit, offset)
+			pageMeta = pm
+			flatStructures = flatStructures[sIdx:eIdx]
+			allowedKeys := make(map[string]bool, len(flatStructures))
+			for _, st := range flatStructures {
+				allowedKeys[st.Database+"."+st.Schema+"."+st.Name] = true
+			}
+			if len(flatFields) > 0 {
+				filtered := flatFields[:0]
+				for _, f := range flatFields {
+					if allowedKeys[f.Database+"."+f.Schema+"."+f.Table] {
+						filtered = append(filtered, f)
+					}
+				}
+				flatFields = filtered
+			}
+			if len(flatStats) > 0 {
+				filtered := flatStats[:0]
+				for _, st := range flatStats {
+					if allowedKeys[st.Database+"."+st.Schema+"."+st.Table] {
+						filtered = append(filtered, st)
+					}
+				}
+				flatStats = filtered
+			}
+		}
+
 		if len(flatStructures) > 0 || len(flatFields) > 0 || len(flatStats) > 0 {
 			results["catalog"] = buildCatalog(flatStructures, flatFields, flatStats)
 		}
@@ -205,6 +258,7 @@ func QueryHandler(engine *policy.Engine, logger *audit.Logger, registry Connecto
 			Partial:              partialResp.Partial,
 			ReturnedCapabilities: partialResp.ReturnedCapabilities,
 			DeniedCapabilities:   partialResp.DeniedCapabilities,
+			Pagination:           pageMeta,
 			Results:              results,
 		}
 

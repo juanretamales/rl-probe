@@ -57,6 +57,9 @@ type User struct {
 	ExpirationDate  *time.Time `json:"expiration_date,omitempty"`
 	CreationDate    *time.Time `json:"creation_date,omitempty"`
 	Permissions     []string   `json:"permissions"`
+	Roles           []string   `json:"roles,omitempty"`
+	Memberships     []string   `json:"memberships,omitempty"`
+	Grants          []string   `json:"grants,omitempty"`
 }
 
 // Connector defines the standard contract for any database engine

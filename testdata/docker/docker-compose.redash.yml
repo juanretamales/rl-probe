@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rl-local-redash-pg
+    environment:
+      POSTGRES_PASSWORD: password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    container_name: rl-local-redash-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redash:
+    image: redash/redash:10.1.0.b50633
+    container_name: rl-local-redash
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      REDASH_REDIS_URL: redis://redis:6379/0
+      REDASH_DATABASE_URL: postgresql://postgres:password@postgres/postgres
+      REDASH_COOKIE_SECRET: rl_local_cookie_secret
+      REDASH_SECRET_KEY: rl_local_secret_key
+      REDASH_WEB_WORKERS: "1"
+    command: >
+      bash -c "
+      /app/manage.py database create_tables &&
+      (/app/manage.py users create_root admin@rl.local Admin --password LocalTestPass123! || true) &&
+      exec /app/bin/docker-entrypoint server
+      "
+    ports:
+      - "127.0.0.1:5001:5000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5000/ping >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30

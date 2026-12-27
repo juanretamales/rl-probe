@@ -44,8 +44,16 @@ func NewServer(cfg *config.Config) *Server {
 	mux := http.NewServeMux()
 
 	// Register Health Check endpoints (no auth required)
+	minRL := cfg.Probe.MinRLVersion
+	if minRL == "" {
+		minRL = "1.0.0"
+	}
+	cfgVer := cfg.ConfigVersion
+	if cfgVer == "" {
+		cfgVer = "1"
+	}
 	mux.Handle("/v1/health/live", api.LiveHandler())
-	mux.Handle("/v1/health/ready", api.ReadyHandler())
+	mux.Handle("/v1/health/ready", api.ReadyHandlerWithInfo(minRL, cfgVer))
 
 	// Security Middleware
 	secMiddleware, err := NewSecurityMiddleware(cfg)
@@ -75,6 +83,7 @@ func NewServer(cfg *config.Config) *Server {
 	}
 	
 	auditLogger := audit.NewLogger(logWriter, shadowWriter, initialSig, cfg.Audit.Mode, cfg.Audit.FailureMode)
+	auditLogger.SetCapabilityFailureModes(cfg.Audit.CapabilityFailureModes)
 
 	// Registry & Connector Factory
 	registry := api.NewSimpleRegistry()
@@ -128,8 +137,13 @@ func NewServer(cfg *config.Config) *Server {
 	// Register authenticated /v1/ endpoints wrapped with SecurityMiddlewares
 	mux.Handle("/v1/targets", secMiddleware.RequireAuth(api.TargetsHandler(engine)))
 	mux.Handle("/v1/settings", secMiddleware.RequireAuth(api.SettingsHandler(cfg)))
-	mux.Handle("/v1/query", secMiddleware.RequireAuth(api.QueryHandler(engine, auditLogger, registry)))
-	mux.Handle("/v1/users", secMiddleware.RequireAuth(api.UsersHandler(engine, auditLogger, registry)))
+	queryOpts := api.QueryOptions{
+		DefaultPageSize: cfg.Limits.DefaultPageSize,
+		MaxPageSize:     cfg.Limits.MaxPageSize,
+		Limiter:         api.NewQueryLimiter(cfg.Limits.MaxConcurrentQueries),
+	}
+	mux.Handle("/v1/query", secMiddleware.RequireAuth(api.QueryHandlerWithOptions(engine, auditLogger, registry, queryOpts)))
+	mux.Handle("/v1/users", secMiddleware.RequireAuth(api.UsersHandlerWithOptions(engine, auditLogger, registry, queryOpts)))
 	mux.Handle("/v1/logs", secMiddleware.RequireAuth(api.AuditLogsHandler(cfg)))
 	mux.Handle("/v1/targets/", secMiddleware.RequireAuth(api.MetricsHandler(storage, poller, cfg))) // Catch-all for /v1/targets/{id}/metrics
 
