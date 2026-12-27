@@ -1,0 +1,14 @@
+services:
+  kinesis:
+    image: localstack/localstack:3.8
+    container_name: rl-local-kinesis
+    environment:
+      SERVICES: kinesis
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "127.0.0.1:4566:4566"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health | grep -q '\"kinesis\"' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20

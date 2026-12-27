@@ -15,6 +15,11 @@ import (
 
 	"rl-probe/internal/config"
 	"rl-probe/internal/server"
+
+	gcpbt "cloud.google.com/go/bigtable"
+	"google.golang.org/api/option"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 // TestLiveConnector runs real integration checks against a running local Docker container
@@ -289,6 +294,23 @@ func TestLiveConnector(t *testing.T) {
 	case "nifi":
 		targetCfg = config.TargetConfig{
 			ID: "live-nifi", Connector: "nifi", Host: "127.0.0.1", Port: 8080,
+		}
+	case "bigtable":
+		seedBigtable(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-bigtable", Connector: "bigtable", Host: "127.0.0.1", Port: 8086,
+			Database: "local-gcp", ServiceName: "local-instance",
+		}
+	case "kinesis":
+		seedKinesis(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-kinesis", Connector: "kinesis", Host: "127.0.0.1", Port: 4566,
+			ServiceName: "us-east-1", User: "test", Password: "test",
+		}
+	case "rill":
+		targetCfg = config.TargetConfig{
+			ID: "live-rill", Connector: "rill", Host: "127.0.0.1", Port: 9009,
+			Database: "default",
 		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
@@ -741,4 +763,44 @@ func seedPubSub(t *testing.T) {
 	}
 	put("http://127.0.0.1:8085/v1/projects/local-gcp/topics/orders-events", `{}`)
 	put("http://127.0.0.1:8085/v1/projects/local-gcp/subscriptions/orders-sub", `{"topic":"projects/local-gcp/topics/orders-events"}`)
+}
+
+func seedBigtable(t *testing.T) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	conn, err := grpc.NewClient("127.0.0.1:8086", grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatalf("bigtable seed dial: %v", err)
+	}
+	defer conn.Close()
+	admin, err := gcpbt.NewAdminClient(ctx, "local-gcp", "local-instance", option.WithGRPCConn(conn))
+	if err != nil {
+		t.Fatalf("bigtable seed admin: %v", err)
+	}
+	defer admin.Close()
+	_ = admin.CreateTable(ctx, "events")
+	_ = admin.CreateColumnFamily(ctx, "events", "meta")
+	_ = admin.CreateColumnFamily(ctx, "events", "payload")
+}
+
+func seedKinesis(t *testing.T) {
+	t.Helper()
+	client := &http.Client{Timeout: 5 * time.Second}
+	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:4566/",
+		bytes.NewBufferString(`{"StreamName":"clickstream-events","ShardCount":1}`))
+	if err != nil {
+		t.Fatalf("kinesis seed req: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/x-amz-json-1.1")
+	req.Header.Set("X-Amz-Target", "Kinesis_20131202.CreateStream")
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatalf("kinesis seed do: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		b, _ := io.ReadAll(resp.Body)
+		t.Fatalf("kinesis CreateStream returned HTTP %d: %s", resp.StatusCode, string(b))
+	}
 }

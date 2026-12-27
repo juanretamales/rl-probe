@@ -1,0 +1,1 @@
+{"name":"orders_model","version":"1798387164944","created_version":"1798387164944","type":"VIEW","sql":"SELECT 1 AS order_id, 'US' AS country, 99.50 AS amount\nUNION ALL\nSELECT 2 AS order_id, 'CL' AS country, 149.00 AS amount"}

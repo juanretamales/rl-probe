@@ -1,0 +1,12 @@
+version: 1
+type: metrics_view
+display_name: Orders Metrics
+model: orders_model
+dimensions:
+  - name: country
+    display_name: Country
+    column: country
+measures:
+  - name: total_amount
+    display_name: Total Amount
+    expression: SUM(amount)

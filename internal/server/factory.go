@@ -13,6 +13,7 @@ import (
 	"rl-probe/internal/connectors/alertmanager"
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/bigquery"
+	"rl-probe/internal/connectors/bigtable"
 	"rl-probe/internal/connectors/cassandra"
 	"rl-probe/internal/connectors/cataloghttp"
 	"rl-probe/internal/connectors/celery"
@@ -36,6 +37,7 @@ import (
 	"rl-probe/internal/connectors/jaeger"
 	"rl-probe/internal/connectors/kafka"
 	"rl-probe/internal/connectors/kafkaconnect"
+	"rl-probe/internal/connectors/kinesis"
 	"rl-probe/internal/connectors/lightdash"
 	"rl-probe/internal/connectors/loki"
 	"rl-probe/internal/connectors/looker"
@@ -66,6 +68,7 @@ import (
 	"rl-probe/internal/connectors/redash"
 	"rl-probe/internal/connectors/redis"
 	"rl-probe/internal/connectors/restutil"
+	"rl-probe/internal/connectors/rill"
 	"rl-probe/internal/connectors/s3"
 	"rl-probe/internal/connectors/salesforce"
 	"rl-probe/internal/connectors/sftp"
@@ -837,7 +840,16 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Database: target.Database, Auth: targetAuth(target),
 		}), nil
 
-	case "athena", "glue", "hive", "db2", "teradata", "vertica", "exasol", "saphana", "bigtable":
+	case "bigtable":
+		return bigtable.NewConnector(bigtable.Config{
+			TargetID:   target.ID,
+			Host:       target.Host,
+			Port:       target.Port,
+			ProjectID:  target.Database,
+			InstanceID: target.ServiceName,
+		}), nil
+
+	case "athena", "glue", "hive", "db2", "teradata", "vertica", "exasol", "saphana":
 		return cataloghttp.NewConnector(cataloghttp.Config{
 			TargetID: target.ID, EngineName: target.Connector, DefaultPort: 8080,
 			BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
@@ -856,11 +868,19 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Database: target.Database, Auth: targetAuth(target),
 		}), nil
 
-	case "rill", "qliksense", "qlikcloud", "quicksight", "mode", "domo", "microstrategy", "sigma", "hex", "omni", "ssrs":
+	case "rill":
+		return rill.NewConnector(rill.Config{
+			TargetID: target.ID,
+			BaseURL:  target.SpecURL,
+			Host:     target.Host,
+			Port:     target.Port,
+			Instance: target.Database,
+			Auth:     targetAuth(target),
+		}), nil
+
+	case "qliksense", "qlikcloud", "quicksight", "mode", "domo", "microstrategy", "sigma", "hex", "omni", "ssrs":
 		defPort := 443
-		if target.Connector == "rill" {
-			defPort = 9009
-		} else if target.Connector == "ssrs" {
+		if target.Connector == "ssrs" {
 			defPort = 80
 		}
 		return cataloghttp.NewConnector(cataloghttp.Config{
@@ -928,7 +948,19 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			Auth:     targetAuth(target),
 		}), nil
 
-	case "airbyte", "fivetran", "dbtcloud", "kinesis", "atlas", "amundsen", "purview", "alation", "sagemaker", "googledrive":
+	case "kinesis":
+		return kinesis.NewConnector(kinesis.Config{
+			TargetID:  target.ID,
+			BaseURL:   target.SpecURL,
+			Host:      target.Host,
+			Port:      target.Port,
+			Region:    target.ServiceName,
+			Database:  target.Database,
+			AccessKey: target.User,
+			SecretKey: target.Password,
+		}), nil
+
+	case "airbyte", "fivetran", "dbtcloud", "atlas", "amundsen", "purview", "alation", "sagemaker", "googledrive":
 		ports := map[string]int{
 			"airbyte": 8000, "atlas": 21000, "amundsen": 5000,
 		}

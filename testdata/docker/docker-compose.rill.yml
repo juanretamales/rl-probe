@@ -1,0 +1,14 @@
+services:
+  rill:
+    image: rilldata/rill:latest
+    container_name: rl-local-rill
+    command: ["start", "--no-open", "--port", "9009", "--no-ui", "/project"]
+    volumes:
+      - ./rill-project:/project
+    ports:
+      - "127.0.0.1:9009:9009"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9009/v1/ping >/dev/null 2>&1 || curl -sf http://localhost:9009/v1/ping >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
