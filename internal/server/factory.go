@@ -11,6 +11,7 @@ import (
 	"rl-probe/internal/connectors"
 	"rl-probe/internal/connectors/airflow"
 	"rl-probe/internal/connectors/alertmanager"
+	"rl-probe/internal/connectors/athena"
 	"rl-probe/internal/connectors/azureblob"
 	"rl-probe/internal/connectors/bigquery"
 	"rl-probe/internal/connectors/bigtable"
@@ -30,8 +31,10 @@ import (
 	"rl-probe/internal/connectors/dynamodb"
 	"rl-probe/internal/connectors/flink"
 	"rl-probe/internal/connectors/gcs"
+	"rl-probe/internal/connectors/glue"
 	"rl-probe/internal/connectors/grafana"
 	"rl-probe/internal/connectors/graphite"
+	"rl-probe/internal/connectors/hive"
 	"rl-probe/internal/connectors/iceberg"
 	"rl-probe/internal/connectors/influxdb"
 	"rl-probe/internal/connectors/jaeger"
@@ -70,6 +73,7 @@ import (
 	"rl-probe/internal/connectors/restutil"
 	"rl-probe/internal/connectors/rill"
 	"rl-probe/internal/connectors/s3"
+	"rl-probe/internal/connectors/sagemaker"
 	"rl-probe/internal/connectors/salesforce"
 	"rl-probe/internal/connectors/sftp"
 	"rl-probe/internal/connectors/snowflake"
@@ -849,7 +853,41 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			InstanceID: target.ServiceName,
 		}), nil
 
-	case "athena", "glue", "hive", "db2", "teradata", "vertica", "exasol", "saphana":
+	case "hive":
+		return hive.NewConnector(hive.Config{
+			TargetID: target.ID,
+			Host:     target.Host,
+			Port:     target.Port,
+			Database: target.Database,
+			User:     target.User,
+			Password: target.Password,
+		}), nil
+
+	case "glue":
+		return glue.NewConnector(glue.Config{
+			TargetID:  target.ID,
+			BaseURL:   target.SpecURL,
+			Host:      target.Host,
+			Port:      target.Port,
+			Region:    target.ServiceName,
+			Database:  target.Database,
+			AccessKey: target.User,
+			SecretKey: target.Password,
+		}), nil
+
+	case "athena":
+		return athena.NewConnector(athena.Config{
+			TargetID:  target.ID,
+			BaseURL:   target.SpecURL,
+			Host:      target.Host,
+			Port:      target.Port,
+			Region:    target.ServiceName,
+			Database:  target.Database,
+			AccessKey: target.User,
+			SecretKey: target.Password,
+		}), nil
+
+	case "db2", "teradata", "vertica", "exasol", "saphana":
 		return cataloghttp.NewConnector(cataloghttp.Config{
 			TargetID: target.ID, EngineName: target.Connector, DefaultPort: 8080,
 			BaseURL: target.SpecURL, Host: target.Host, Port: target.Port,
@@ -960,7 +998,19 @@ func (f *ConnectorFactory) Create(target config.TargetConfig) (connectors.Connec
 			SecretKey: target.Password,
 		}), nil
 
-	case "airbyte", "fivetran", "dbtcloud", "atlas", "amundsen", "purview", "alation", "sagemaker", "googledrive":
+	case "sagemaker":
+		return sagemaker.NewConnector(sagemaker.Config{
+			TargetID:  target.ID,
+			BaseURL:   target.SpecURL,
+			Host:      target.Host,
+			Port:      target.Port,
+			Region:    target.ServiceName,
+			Database:  target.Database,
+			AccessKey: target.User,
+			SecretKey: target.Password,
+		}), nil
+
+	case "airbyte", "fivetran", "dbtcloud", "atlas", "amundsen", "purview", "alation", "googledrive":
 		ports := map[string]int{
 			"airbyte": 8000, "atlas": 21000, "amundsen": 5000,
 		}

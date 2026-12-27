@@ -133,10 +133,7 @@ var betaConnectors = map[string]bool{
 	"looker":        true,
 	"greenplum":     true,
 	"doris":         true,
-	"singlestore":   true,
-	"hive":          true,
 	"athena":        true,
-	"glue":          true,
 	"db2":           true,
 	"teradata":      true,
 	"vertica":       true,
@@ -160,7 +157,6 @@ var betaConnectors = map[string]bool{
 	"amundsen":      true,
 	"purview":       true,
 	"alation":       true,
-	"sagemaker":     true,
 	"googledrive":   true,
 }
 

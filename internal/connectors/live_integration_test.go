@@ -17,6 +17,7 @@ import (
 	"rl-probe/internal/server"
 
 	gcpbt "cloud.google.com/go/bigtable"
+	"github.com/beltran/gohive"
 	"google.golang.org/api/option"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -311,6 +312,35 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-rill", Connector: "rill", Host: "127.0.0.1", Port: 9009,
 			Database: "default",
+		}
+	case "singlestore":
+		targetCfg = config.TargetConfig{
+			ID: "live-singlestore", Connector: "singlestore", Host: "127.0.0.1", Port: 3306,
+			Database: "rl_sample", User: "root", Password: "rl_test_pass",
+		}
+	case "hive":
+		seedHive(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-hive", Connector: "hive", Host: "127.0.0.1", Port: 10000,
+			Database: "rl_sample", User: "hive",
+		}
+	case "glue":
+		seedGlue(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-glue", Connector: "glue", Host: "127.0.0.1", Port: 5000,
+			ServiceName: "us-east-1", Database: "analytics", User: "test", Password: "test",
+		}
+	case "athena":
+		seedGlue(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-athena", Connector: "athena", Host: "127.0.0.1", Port: 5000,
+			ServiceName: "us-east-1", Database: "analytics", User: "test", Password: "test",
+		}
+	case "sagemaker":
+		seedSageMaker(t)
+		targetCfg = config.TargetConfig{
+			ID: "live-sagemaker", Connector: "sagemaker", Host: "127.0.0.1", Port: 5000,
+			ServiceName: "us-east-1", User: "test", Password: "test",
 		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
@@ -803,4 +833,68 @@ func seedKinesis(t *testing.T) {
 		b, _ := io.ReadAll(resp.Body)
 		t.Fatalf("kinesis CreateStream returned HTTP %d: %s", resp.StatusCode, string(b))
 	}
+}
+
+func seedHive(t *testing.T) {
+	t.Helper()
+	hcfg := gohive.NewConnectConfiguration()
+	hcfg.Service = "hive"
+	hcfg.Username = "hive"
+	conn, err := gohive.Connect("127.0.0.1", 10000, "NONE", hcfg)
+	if err != nil {
+		t.Fatalf("hive seed connect: %v", err)
+	}
+	defer conn.Close()
+	cur := conn.Cursor()
+	defer cur.Close()
+	ctx := context.Background()
+	for _, stmt := range []string{
+		"CREATE DATABASE IF NOT EXISTS rl_sample",
+		"CREATE TABLE IF NOT EXISTS rl_sample.orders (id BIGINT, customer STRING, total DOUBLE)",
+		"INSERT INTO rl_sample.orders VALUES (1, 'Alice', 42.5), (2, 'Bob', 18.0)",
+	} {
+		cur.Exec(ctx, stmt)
+		if cur.Err != nil {
+			t.Fatalf("hive seed %q: %v", stmt, cur.Err)
+		}
+	}
+}
+
+func postMotoAWS(t *testing.T, target, body string) {
+	t.Helper()
+	client := &http.Client{Timeout: 5 * time.Second}
+	req, err := http.NewRequest(http.MethodPost, "http://127.0.0.1:5000/", bytes.NewBufferString(body))
+	if err != nil {
+		t.Fatalf("moto req %s: %v", target, err)
+	}
+	req.Header.Set("Content-Type", "application/x-amz-json-1.1")
+	req.Header.Set("X-Amz-Target", target)
+	svc := "glue"
+	if bytes.HasPrefix([]byte(target), []byte("SageMaker.")) {
+		svc = "sagemaker"
+	}
+	req.Header.Set("Authorization", "AWS4-HMAC-SHA256 Credential=test/20261227/us-east-1/"+svc+"/aws4_request, SignedHeaders=host, Signature=test")
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatalf("moto do %s: %v", target, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		b, _ := io.ReadAll(resp.Body)
+		if !bytes.Contains(b, []byte("AlreadyExists")) {
+			t.Fatalf("moto %s returned HTTP %d: %s", target, resp.StatusCode, string(b))
+		}
+	}
+}
+
+func seedGlue(t *testing.T) {
+	t.Helper()
+	postMotoAWS(t, "AWSGlue.CreateDatabase", `{"DatabaseInput":{"Name":"analytics"}}`)
+	postMotoAWS(t, "AWSGlue.CreateTable", `{"DatabaseName":"analytics","TableInput":{"Name":"events","TableType":"EXTERNAL_TABLE","Parameters":{"numRows":"42"},"StorageDescriptor":{"Columns":[{"Name":"id","Type":"bigint"},{"Name":"event","Type":"string"}]},"PartitionKeys":[{"Name":"dt","Type":"string"}]}}`)
+}
+
+func seedSageMaker(t *testing.T) {
+	t.Helper()
+	postMotoAWS(t, "SageMaker.CreateModel", `{"ModelName":"churn-xgb","ExecutionRoleArn":"arn:aws:iam::123456789012:role/sm-role","PrimaryContainer":{"Image":"123456789012.dkr.ecr.us-east-1.amazonaws.com/xgb:latest"}}`)
+	postMotoAWS(t, "SageMaker.CreateFeatureGroup", `{"FeatureGroupName":"user-features","RecordIdentifierFeatureName":"user_id","EventTimeFeatureName":"event_time","FeatureDefinitions":[{"FeatureName":"user_id","FeatureType":"Integral"},{"FeatureName":"event_time","FeatureType":"String"}],"OfflineStoreConfig":{"S3StorageConfig":{"S3Uri":"s3://test-bucket/offline"}}}`)
 }

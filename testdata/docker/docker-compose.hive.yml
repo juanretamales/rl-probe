@@ -1,0 +1,14 @@
+services:
+  hive:
+    image: apache/hive:4.0.0
+    container_name: rl-local-hive
+    environment:
+      SERVICE_NAME: hiveserver2
+    ports:
+      - "127.0.0.1:10000:10000"
+      - "127.0.0.1:10002:10002"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/10000' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
