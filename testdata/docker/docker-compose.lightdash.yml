@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rl-local-ld-pg
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: lightdash
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lightdash"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  lightdash:
+    image: lightdash/lightdash:latest
+    container_name: rl-local-lightdash
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: password
+      PGDATABASE: lightdash
+      LIGHTDASH_SECRET: rl_local_lightdash_secret
+      SITE_URL: http://127.0.0.1:8082
+      PORT: "8080"
+      SECURE_COOKIES: "false"
+      ALLOW_MULTIPLE_ORGS: "true"
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_BUCKET: lightdash-local
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: miniopass
+    ports:
+      - "127.0.0.1:8082:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:8080/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30

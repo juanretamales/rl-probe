@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
+	"net/http/cookiejar"
 	"os"
 	"testing"
 	"time"
@@ -263,6 +265,16 @@ func TestLiveConnector(t *testing.T) {
 		targetCfg = config.TargetConfig{
 			ID: "live-redash", Connector: "redash", Host: "127.0.0.1", Port: 5001, TokenEnv: "RL_REDASH_KEY",
 		}
+	case "druid":
+		targetCfg = config.TargetConfig{
+			ID: "live-druid", Connector: "druid", Host: "127.0.0.1", Port: 8081,
+		}
+	case "lightdash":
+		tok := seedLightdash(t)
+		t.Setenv("RL_LIGHTDASH_TOKEN", tok)
+		targetCfg = config.TargetConfig{
+			ID: "live-lightdash", Connector: "lightdash", Host: "127.0.0.1", Port: 8082, TokenEnv: "RL_LIGHTDASH_TOKEN",
+		}
 	default:
 		t.Fatalf("unsupported RL_LIVE_CONNECTOR: %s", targetType)
 	}
@@ -291,15 +303,15 @@ func TestLiveConnector(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DiscoverStructures(%s) failed: err=%v", targetType, err)
 	}
-	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio" && targetType != "redash" {
+	if len(structs) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio" && targetType != "redash" && targetType != "druid" && targetType != "lightdash" {
 		t.Fatalf("DiscoverStructures(%s) returned 0 structures", targetType)
 	}
 	fields, err := conn.DiscoverFields(ctx, nil)
-	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "tempo" && targetType != "kafkaconnect" && targetType != "dremio" && targetType != "redash") {
+	if err != nil || (len(fields) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "tempo" && targetType != "kafkaconnect" && targetType != "dremio" && targetType != "redash" && targetType != "druid" && targetType != "lightdash") {
 		t.Fatalf("DiscoverFields(%s) failed or empty: len=%d, err=%v", targetType, len(fields), err)
 	}
 	stats, err := conn.DiscoverStatistics(ctx, nil)
-	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio" && targetType != "redash") {
+	if err != nil || (len(stats) == 0 && targetType != "azure_blob" && targetType != "celery" && targetType != "superset" && targetType != "flink" && targetType != "pyroscope" && targetType != "graphite" && targetType != "databend" && targetType != "mimir" && targetType != "kafkaconnect" && targetType != "dremio" && targetType != "redash" && targetType != "druid" && targetType != "lightdash") {
 		t.Fatalf("DiscoverStatistics(%s) failed or empty: len=%d, err=%v", targetType, len(stats), err)
 	}
 	t.Logf("[%s] PASS: meta=%+v, structures=%d, fields=%d, stats=%d",
@@ -634,4 +646,61 @@ func seedDremio(t *testing.T) string {
 		t.Fatalf("dremio decode login: %v", err)
 	}
 	return out.Token
+}
+
+func seedLightdash(t *testing.T) string {
+	t.Helper()
+	jar, _ := cookiejar.New(nil)
+	client := &http.Client{Jar: jar}
+
+	regReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:8082/api/v1/user",
+		bytes.NewBufferString(`{"firstName":"RL","lastName":"Admin","email":"admin@rl.local","password":"LocalTestPass123!"}`))
+	regReq.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(regReq)
+	if err != nil {
+		t.Fatalf("lightdash register: %v", err)
+	}
+	regBody, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		t.Fatalf("lightdash register returned HTTP %d: %s", resp.StatusCode, string(regBody))
+	}
+
+	orgReq, _ := http.NewRequest(http.MethodPut, "http://127.0.0.1:8082/api/v1/org",
+		bytes.NewBufferString(`{"name":"RL Org"}`))
+	orgReq.Header.Set("Content-Type", "application/json")
+	oresp, oerr := client.Do(orgReq)
+	if oerr != nil {
+		t.Fatalf("lightdash org: %v", oerr)
+	}
+	orgBody, _ := io.ReadAll(oresp.Body)
+	oresp.Body.Close()
+	if oresp.StatusCode < 200 || oresp.StatusCode >= 300 {
+		t.Fatalf("lightdash org returned HTTP %d: %s", oresp.StatusCode, string(orgBody))
+	}
+
+	patReq, _ := http.NewRequest(http.MethodPost, "http://127.0.0.1:8082/api/v1/user/me/personal-access-tokens",
+		bytes.NewBufferString(`{"description":"rl-probe-test","autoGenerated":false,"expiresAt":null}`))
+	patReq.Header.Set("Content-Type", "application/json")
+	patResp, err := client.Do(patReq)
+	if err != nil {
+		t.Fatalf("lightdash pat: %v", err)
+	}
+	defer patResp.Body.Close()
+	if patResp.StatusCode < 200 || patResp.StatusCode >= 300 {
+		patBody, _ := io.ReadAll(patResp.Body)
+		t.Fatalf("lightdash pat returned HTTP %d: %s", patResp.StatusCode, string(patBody))
+	}
+	var out struct {
+		Results struct {
+			Token string `json:"token"`
+		} `json:"results"`
+	}
+	if err := json.NewDecoder(patResp.Body).Decode(&out); err != nil {
+		t.Fatalf("lightdash decode pat: %v", err)
+	}
+	if out.Results.Token == "" {
+		t.Fatalf("lightdash pat token is empty")
+	}
+	return out.Results.Token
 }
